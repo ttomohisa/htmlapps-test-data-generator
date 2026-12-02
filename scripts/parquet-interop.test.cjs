@@ -40,6 +40,7 @@ const { createApp } = require('./test-data-harness.cjs');
   const bytes = await download.blob.arrayBuffer();
   const metadata = await parquetMetadataAsync(bytes);
   assert.equal(Number(metadata.num_rows), 7000);
+  assert.equal(metadata.created_by, "Test Data Generator");
   assert.ok(metadata.row_groups.length > 1, 'must cover multiple row groups');
   assert.equal(metadata.schema.length, 6, 'root schema and five columns');
   const records = await parquetReadObjects({ file: bytes });

@@ -2233,7 +2233,7 @@ SOFTWARE.</pre>
           }
           const footer = parquetCompact([
             [1,'i32',1], [2,'list',['struct',schema]], [3,'i64',snapshot.rowCount],
-            [4,'list',['struct',groups]], [6,'binary','Browser Kitty Test Data Generator']
+            [4,'list',['struct',groups]], [6,'binary','Test Data Generator']
           ]);
           // Sending transfers the buffer and detaches footer; save its length first.
           const footerLength = footer.length;
