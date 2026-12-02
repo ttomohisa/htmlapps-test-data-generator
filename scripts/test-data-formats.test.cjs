@@ -34,7 +34,7 @@ test('Parquet format has the right extension, MIME, binary signature, and nullab
   assert.deepEqual([...bytes.slice(0,4)], [80,65,82,49]);
   assert.deepEqual([...bytes.slice(-4)], [80,65,82,49]);
   const footerSize = new DataView(bytes.buffer).getUint32(bytes.length - 8, true);
-  assert.ok(footerSize > 30 && footerSize < bytes.byteLength - 12);
+  assert.ok(footerSize > 30 && footerSize < bytes.byteLength - 12, 'footer metadata length must survive Worker buffer transfer');
   assert.ok(events.some(e => e.type === 'chunk' && e.bytes instanceof Uint8Array));
   assert.ok(events.some(e => e.type === 'complete'));
   assert.equal(app.el('encodingField').hidden, true);

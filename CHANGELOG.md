@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### v1.2.0
+
+- Match Planner Refill Maker’s app information and footer: remove the header version, show version/license/UTC build date with the full MIT license in Help, and add footer version and repository link.
+
+- Fix unreadable Parquet exports by preserving the footer metadata length before transferring its buffer from the Worker. Regression tests now reproduce transferred-buffer detachment.
+
+- Inspect up to five missing, boundary, or invalid cells per category, including examples beyond the first 20 rows.
+- Show column validation messages beside the affected inputs and focus the first field to correct when generation is requested.
+- Generate directly from an applied template, with its current dimensions shown beside the action.
+- Optionally link a kana column to a Japanese name column across previews, exports and saved settings.
+
+### Earlier changes
+
 - Remove unnecessary default filename explanations in the Japanese and English save controls and Help, without changing filename fallback behavior.
 - Keep a visually hidden, localized main heading for assistive technology after simplifying the hero.
 - Add independent Parquet interoperability tests for all 23 types and malformed samples, expanded Shift_JIS/UTF-16 encoding checks, and mobile Firefox/WebKit offline smoke tests.
