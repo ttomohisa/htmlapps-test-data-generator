@@ -210,6 +210,7 @@ The following remain future candidates rather than v1.0.0 requirements:
 - Process bounded-size row groups and emit column chunks to the page without retaining the full dataset in RAM. Preserve the 128 MiB output guard, generation cancellation, local-only runtime and byte-for-byte Seed determinism.
 - For CSV and TSV allow UTF-8, UTF-8 with BOM, Windows-31J (Shift_JIS), and UTF-16 LE with BOM. The Shift_JIS encoder maps native decoder results and rejects unrepresentable Unicode rather than replacing it. Existing quoting/newline settings remain valid across encodings.
 - JSON and JSONL remain UTF-8. Hide the encoding selector for JSON, JSONL, and Parquet; hide line-ending selector for Parquet. Parquet string values are UTF-8.
+- Preserve the footer metadata length before transferring its buffer from the Worker; regression tests must honor transfer lists and buffer detachment.
 - Test every standalone variant for output bytes, MIME/extension, encoded Japanese characters, BOM, no-data-loss failure, deterministic Parquet files and file-size limits. Independently decode Parquet with a pinned, CI-only hyparquet reader prior to release.
 
 ## 19. v1.2.0 testing workflow

@@ -52,6 +52,8 @@ const { firefox, webkit } = require('playwright');
             const bytes=fs.readFileSync(tmp);
             assert.equal(bytes.subarray(0,4).toString('ascii'),'PAR1');
             assert.equal(bytes.subarray(-4).toString('ascii'),'PAR1');
+            const footerLength = bytes.readUInt32LE(bytes.length - 8);
+            assert.ok(footerLength > 0 && footerLength < bytes.length - 12, name + ': valid footer metadata length after real Worker transfer');
             assert.deepEqual(errors,[],name+': runtime errors');
             assert.deepEqual(requests,[],name+': external requests');
             const overflow=await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

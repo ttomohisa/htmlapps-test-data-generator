@@ -4,6 +4,8 @@
 
 ### v1.2.0
 
+- Fix unreadable Parquet exports by preserving the footer metadata length before transferring its buffer from the Worker. Regression tests now reproduce transferred-buffer detachment.
+
 - Inspect up to five missing, boundary, or invalid cells per category, including examples beyond the first 20 rows.
 - Show column validation messages beside the affected inputs and focus the first field to correct when generation is requested.
 - Generate directly from an applied template, with its current dimensions shown beside the action.

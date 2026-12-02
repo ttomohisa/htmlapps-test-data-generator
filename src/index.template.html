@@ -2196,7 +2196,9 @@
             [1,'i32',1], [2,'list',['struct',schema]], [3,'i64',snapshot.rowCount],
             [4,'list',['struct',groups]], [6,'binary','Browser Kitty Test Data Generator']
           ]);
-          send(footer); send(parquetLE32(footer.length)); send(Uint8Array.from([80,65,82,49]));
+          // Sending transfers the buffer and detaches footer; save its length first.
+          const footerLength = footer.length;
+          send(footer); send(parquetLE32(footerLength)); send(Uint8Array.from([80,65,82,49]));
           self.postMessage({ type: 'complete', task: 'export', rowCount: snapshot.rowCount });
         }
 
