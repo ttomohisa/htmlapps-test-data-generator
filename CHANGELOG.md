@@ -4,6 +4,8 @@
 
 ### v1.2.0
 
+- Match Planner Refill Maker’s app information and footer: remove the header version, show version/license/UTC build date with the full MIT license in Help, and add footer version and repository link.
+
 - Fix unreadable Parquet exports by preserving the footer metadata length before transferring its buffer from the Worker. Regression tests now reproduce transferred-buffer detachment.
 
 - Inspect up to five missing, boundary, or invalid cells per category, including examples beyond the first 20 rows.

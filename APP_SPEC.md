@@ -121,7 +121,7 @@ v1.0.0 does not introduce a new schema-file field for templates: after a templat
 ## 11. Acceptance criteria
 
 - `app.config.json` and visible build information report `1.2.0`.
-- Header language switching shows the target language as `EN` in Japanese and `JA` in English, with localized aria-label/title (`英語に切り替え` / `Switch to Japanese`). The visible `vX.Y.Z` badge matches `app.config.json`; privacy remains `完全ローカル処理` / `Fully local processing`.
+- Header language switching shows the target language as `EN` in Japanese and `JA` in English, with localized aria-label/title (`英語に切り替え` / `Switch to Japanese`). The header has no version badge; the footer version matches `app.config.json`; privacy remains `完全ローカル処理` / `Fully local processing`.
 - Seed placeholder remains `42`.
 - All 23 data types generate successfully in one schema.
 - Normal / Light test / Stricter test mixes remain deterministic and strict mix produces missing / boundary / invalid data.
@@ -183,7 +183,7 @@ The following remain future candidates rather than v1.0.0 requirements:
 ## Shared mobile footer and Help build information
 
 - Hide the informational footer and the hero's local-processing badge at the smartphone breakpoint (520px); preserve functional controls, accessibility, and Help.
-- The existing build-information disclosure is the final item inside the scrollable Help body, retaining its metadata IDs, population, and desktop/mobile availability.
+- The final disclosure inside the scrollable Help body is “アプリ情報” / “About this app”, matching Planner Refill Maker: SVG information/chevron icons, rows for version, MIT License and UTC build date, and a nested disclosure containing the complete app LICENSE. Omit embedded dependency count. The desktop footer shows version, MIT License and a GitHub link to this app; the header has no version badge.
 
 ## 16. v1.0.3 validity and resource limits
 
@@ -205,7 +205,7 @@ The following remain future candidates rather than v1.0.0 requirements:
 
 ## 18. v1.1.0 Parquet and text encodings
 
-- Restore the original translucent warm-gray header and rounded, bordered version badge while keeping the major cards and warm-gray page background.
+- Keep the translucent warm-gray header, major cards and warm-gray page background. Version is shown in the footer and app information, not the header.
 - Add Parquet v1 as a local Worker export using uncompressed PLAIN pages, RLE definition levels, optional flat columns, and UTF-8 strings. Normally integral fields use INT64, decimal fields DOUBLE, plain true/false fields BOOLEAN; formatted date/time columns remain strings. Columns with malformed test cases use representable string/numeric types. Output MIME is `application/vnd.apache.parquet`, extension `.parquet`.
 - Process bounded-size row groups and emit column chunks to the page without retaining the full dataset in RAM. Preserve the 128 MiB output guard, generation cancellation, local-only runtime and byte-for-byte Seed determinism.
 - For CSV and TSV allow UTF-8, UTF-8 with BOM, Windows-31J (Shift_JIS), and UTF-16 LE with BOM. The Shift_JIS encoder maps native decoder results and rejects unrepresentable Unicode rather than replacing it. Existing quoting/newline settings remain valid across encodings.

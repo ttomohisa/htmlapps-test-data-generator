@@ -7,7 +7,7 @@ const tests = [];
 const test = (name, body) => tests.push({ name, body });
 const setup = (language = 'en') => { const app = createApp(filename, { language }); app.input(app.el('rowCount'), '3'); app.input(app.el('seedInput'), 'edit-save-42'); return app; };
 
-for (const initialLanguage of ['ja', 'en']) test(`${initialLanguage}: header target-language labels, hints, privacy and version survive repeated toggles and reload`, () => {
+for (const initialLanguage of ['ja', 'en']) test(`${initialLanguage}: header target-language labels, hints, privacy and app information survive repeated toggles and reload`, () => {
   const app = createApp(filename, { language: initialLanguage });
   const config = JSON.parse(require('node:fs').readFileSync(path.join(__dirname, '..', 'app.config.json'), 'utf8'));
   const button = app.el('languageButton');
@@ -19,7 +19,9 @@ for (const initialLanguage of ['ja', 'en']) test(`${initialLanguage}: header tar
     assert.equal(button.title, hint);
     assert.equal(app.document.documentElement.lang, language);
     assert.equal(app.document.querySelector('[data-i18n="localBadge"]').textContent, language === 'ja' ? '完全ローカル処理' : 'Fully local processing');
-    assert.equal(app.el('versionBadge').textContent, `v${config.version}`);
+    assert.equal(app.document.querySelector('#versionBadge'), null);
+    assert.equal(app.el('footerVersion').textContent, `v${config.version}`);
+    assert.equal(app.el('buildVersion').textContent, config.version);
     button.click();
   }
   button.click();
@@ -30,7 +32,8 @@ for (const initialLanguage of ['ja', 'en']) test(`${initialLanguage}: header tar
 test('initial header matches Japanese markup and canonical version before runtime starts', () => {
   const { loadHtml } = require('./test-data-harness.cjs');
   const html = loadHtml(filename), config = JSON.parse(require('node:fs').readFileSync(path.join(__dirname, '..', 'app.config.json'), 'utf8'));
-  assert.equal(html.match(/id="versionBadge">([^<]+)</)[1], `v${config.version}`);
+  assert.doesNotMatch(html, /id="versionBadge"/);
+  assert.equal(html.match(/id="footerVersion">([^<]+)</)[1], `v${config.version}`);
   const button = html.match(/<button[^>]*id="languageButton"[^>]*>[^<]*<\/button>/)[0];
   assert.match(button, />EN<\/button>/);
   assert.match(button, /aria-label="英語に切り替え"/);
