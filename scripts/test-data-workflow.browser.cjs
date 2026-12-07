@@ -161,9 +161,9 @@ async function typedOrders(browser, target, locale, viewport) {
 
 (async () => {
   const browser = await chromium.launch();
-  await typedOrders(browser,'dist/index.html','ja',{width:390,height:844});
-  await typedOrders(browser,'dist/index.self-extract.html','en',{width:1360,height:900});
   try {
+    await typedOrders(browser,'dist/index.html','ja',{width:390,height:844});
+    await typedOrders(browser,'dist/index.self-extract.html','en',{width:1360,height:900});
     await exercise(browser, 'dist/index.html', 'ja', { width: 360, height: 800 });
     await exercise(browser, 'dist/index.self-extract.html', 'en', { width: 1360, height: 900 });
   } finally {

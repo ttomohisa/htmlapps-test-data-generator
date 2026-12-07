@@ -109,6 +109,12 @@ async function check() {
   field(0,'[data-test-setting="invalid"]','0'); field(0,'[data-test-setting="missing"]','0');
   generate();
   assert.equal(app.run("loadSettings().testPlan.cases[0].count"),'');
+  caseMode.value='cases'; caseMode.dispatch('change');
+  const caseColumn = app.el('caseRows').querySelector('[data-case="columnId"]');
+  caseColumn.value=''; caseColumn.dispatch('change');
+  caseMode.value='mix'; caseMode.dispatch('change');
+  generate();
+  assert.equal(app.run("loadSettings().testPlan.cases[0].columnId"),'');
 
   setup({columns:[{id:'start',name:'start',type:'datetime',settings:{format:'space',start:'1969-12-31T23:59',end:'1970-01-01T00:00'}},
     {id:'end',name:'end',type:'datetime',settings:{},relation:{kind:'endAfterStart',sourceId:'start',min:0,max:0,unit:'millisecond'}}]});

@@ -1366,6 +1366,9 @@ SOFTWARE.</pre>
         if (!['mix','cases'].includes(plan.mode) || !Array.isArray(plan.cases) || plan.cases.some(c=>!c || typeof c !== 'object')) return translate('caseError');
         let total = 0;
         for (const entry of plan.cases) {
+          if (typeof entry.count !== 'number' && typeof entry.count !== 'string') return translate('caseError');
+          // A cleared target is an editable draft while percentage mode is in use.
+          if (plan.mode === 'mix' && entry.columnId === '' && entry.code === 'missing') continue;
           const col = schema.columns.find(c => columnKey(c) === entry?.columnId);
           if (!col || !rules.caseCodes(col).includes(entry.code) ||
               (plan.mode === 'cases' && (!Number.isSafeInteger(rules.numeric(entry.count)) || +entry.count < 1)))
