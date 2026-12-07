@@ -391,6 +391,15 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
+    .workflow-wide { grid-column:1 / -1; }
+    .workflow-fields, .workflow-line { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; margin-block:.5rem; }
+    .workflow-line > label, .workflow-fields > label { flex:1 1 8rem; min-width:0; }
+    .workflow-line select, .workflow-fields select, .workflow-fields input, #csvDialog textarea { width:100%; min-width:0; }
+    .column-row details { margin-top:.4rem; }
+    #csvDialog { width:min(38rem,94vw); max-height:88dvh; overflow:auto; }
+    #csvDialog .dialog-header { position:sticky; top:0; background:var(--surface); z-index:1; }
+    .workflow-example { white-space:pre-wrap; overflow-wrap:anywhere; max-height:4rem; overflow:auto; }
+    @media(max-width:520px) { .workflow-line { display:grid; grid-template-columns:minmax(0,1fr); } }
   </style>
 </head>
 <body>
@@ -458,6 +467,7 @@
             <span class="field-help" id="seedHelp" data-i18n="seedHelp">空欄なら生成時にSeedを自動作成します。</span>
           </label>
           <div class="test-preset-field">
+            <label class="field"><span class="field-label" data-i18n="caseMode">テスト方法</span><select id="caseMode"><option value="mix" data-i18n="mix"></option><option value="cases" data-i18n="cases"></option></select></label>
             <span class="field-label" data-i18n="testPresetLabel">テスト配合</span>
             <div class="preset-buttons" id="testPresetButtons" role="group" data-i18n-aria-label="testPresetLabel" aria-label="テスト配合">
               <button class="preset-button" type="button" data-preset="normal" aria-pressed="true"><span data-i18n="presetNormal">通常</span></button>
@@ -491,7 +501,12 @@
               <button class="button cancel-process" id="templateCancelButton" type="button" data-i18n="cancelGeneration" hidden>生成を中止</button>
             </div>
           </div>
+          <div id="casePanel" class="workflow-wide" hidden>
+            <p class="field-help" data-i18n="caseHelp"></p><div id="caseRows"></div>
+            <button type="button" class="button" id="addCase" data-i18n="addCase"></button> <span id="caseTotals" aria-live="polite"></span>
+          </div>
           <div class="generation-secondary-actions">
+            <button type="button" class="button" id="openCsvImport" data-i18n="csvFrom"></button>
             <button class="button" id="regenerateButton" type="button" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
               <span data-i18n="regenerateSameSeed">同じSeedでもう一度生成</span>
@@ -574,6 +589,7 @@
           </div>
         </div>
         <div class="preview-copy">
+          <button class="button" type="button" id="caseFile" disabled data-i18n="caseFile"></button>
           <button class="button" id="copyPreviewButton" type="button" disabled aria-describedby="copyPreviewScope copyPreviewStatus" data-i18n="copyPreview">プレビューをJSONでコピー</button>
           <span class="preview-copy-note" id="copyPreviewScope"></span>
           <p class="preview-copy-status" id="copyPreviewStatus" role="status" aria-live="polite"></p>
@@ -652,6 +668,8 @@
           </label>
         </div>
         <p class="summary-note export-note" id="outputFilenameHelp" data-i18n="outputFilenameHelp">拡張子は選んだ形式に合わせます。</p>
+        <details id="parquetPanel" hidden><summary data-i18n="parquetFields"></summary><div id="parquetFields" class="workflow-fields"></div><p id="parquetHint" class="field-help" aria-live="polite"></p></details>
+        <div id="parquetRepair" hidden><button type="button" class="button" id="asString" data-i18n="asString"></button> <button type="button" class="button" id="dropInvalid" data-i18n="dropInvalid"></button></div>
         <div class="export-actions">
           <div class="process-status">
             <span class="export-status" id="exportStatus" aria-live="polite" data-i18n="exportReadyAfterGenerate">データを生成すると保存できます。</span>
@@ -673,7 +691,7 @@
     <!-- APP:END -->
   </main>
 
-  <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.2.0</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-test-data-generator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
+  <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.3.0</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-test-data-generator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
 
   <div class="app-toast" id="appToast" role="status" aria-live="polite" data-tone="default">
     <span class="app-toast-message" id="appToastMessage"></span>
@@ -696,6 +714,14 @@
     </div>
   </dialog>
 
+  <dialog id="csvDialog" aria-labelledby="csvTitle">
+    <div class="dialog-header"><h2 id="csvTitle" data-i18n="csvFrom"></h2><button class="button" id="closeCsv" type="button" data-i18n="cancel"></button></div>
+    <div class="dialog-body"><p data-i18n="csvNote"></p><label class="field"><span data-i18n="csvInput"></span><textarea id="csvInput" rows="3"></textarea></label>
+    <label class="field"><span data-i18n="csvFile"></span><input id="csvFile" type="file" accept=".csv,text/csv"></label>
+    <label class="field"><span data-i18n="encodingLabel"></span><select id="csvEncoding"><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option><option value="utf-16le">UTF-16 LE</option></select></label>
+    <button class="button" id="csvInspect" type="button" data-i18n="csvInspect"></button><p id="csvStatus" role="status"></p>
+    <div id="csvColumns"></div><button class="button primary" id="csvUse" type="button" disabled data-i18n="csvUse"></button></div>
+  </dialog>
   <dialog id="copyPreviewDialog" aria-labelledby="copyPreviewTitle" aria-describedby="copyPreviewInstructions">
     <div class="dialog-header">
       <h2 id="copyPreviewTitle" data-i18n="copyPreviewManualTitle">JSONを手動でコピー</h2>
@@ -726,6 +752,7 @@
         <li data-i18n="helpStep3">列を編集したら「データを生成」を押します。入力に誤りがあると、修正する欄に移動します。設定やSeedを変えたら再生成してください。</li>
         <li data-i18n="helpStep4">保存形式とファイル名を選びます。拡張子は選んだ形式に合わせます。</li>
       </ol>
+      <p data-i18n="workflowHelp"></p>
       <h3 data-i18n="helpTypesTitle">データの種類</h3>
       <p data-i18n="helpTypesBody">連番、整数、小数、真偽値、UUID、ランダム文字列、選択肢、固定値、日付、日時、金額、パーセント、URL、IPv4に対応しています。</p>
       <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
@@ -782,8 +809,8 @@ SOFTWARE.</pre>
     (() => {
       'use strict';
 
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Test Data Generator","nameJa":"テストデータ生成","slug":"test-data-generator","version":"1.2.0","description":"Generate reproducible test data locally with 23 data types, missing/boundary/invalid values, templates, CSV / TSV / JSON / JSONL / Parquet export, and UTF-8 / Windows-31J / UTF-16 LE text encoding.","descriptionJa":"23種類のデータ、Seedによる再現、欠損・境界・異常値、テンプレート、CSV・TSV・JSON・JSONL・Parquet保存、UTF-8・Shift_JIS・UTF-16 LEの文字コードに対応したブラウザー内のテストデータ生成ツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-test-data-generator"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-02T10:17:47.3758248Z","app":{"name":"Test Data Generator","slug":"test-data-generator","version":"1.2.0"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Test Data Generator","nameJa":"テストデータ生成","slug":"test-data-generator","version":"1.3.0","description":"Generate reproducible test data locally with 23 data types, missing/boundary/invalid values, templates, CSV / TSV / JSON / JSONL / Parquet export, and UTF-8 / Windows-31J / UTF-16 LE text encoding.","descriptionJa":"23種類のデータ、Seedによる再現、欠損・境界・異常値、テンプレート、CSV・TSV・JSON・JSONL・Parquet保存、UTF-8・Shift_JIS・UTF-16 LEの文字コードに対応したブラウザー内のテストデータ生成ツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-test-data-generator"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-07T16:27:23.6460966Z","app":{"name":"Test Data Generator","slug":"test-data-generator","version":"1.3.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -855,6 +882,82 @@ SOFTWARE.</pre>
 
       const translations = {
         ja: {
+          caseMode: "テスト方法",
+          mix: "割合で混ぜる",
+          cases: "ケースを指定",
+          caseCount: "件数",
+          caseColumn: "対象列",
+          caseCode: "ケース",
+          normalCount: "正常 {normal} 行・指定 {count} 行",
+          addCase: "ケースを追加",
+          removeCase: "削除",
+          caseError: "ケースの列・種類と1以上の件数を確認してください。",
+          caseOverflow: "指定は{total}行です。生成件数を{excess}行増やすか、指定件数を減らしてください。",
+          caseFile: "ケース一覧をCSV保存",
+          caseHelp: "正常行に続いて、指定した順に1行につき1ケースを入れます。",
+          missingCase: "値が欠損",
+          invalidCase: "型または設定に対する異常値",
+          boundaryCase: "境界値",
+          at_min: "下限値",
+          at_max: "上限値",
+          malformed: "日付・日時として読めない文字列",
+          invalid_format: "メール形式が不正",
+          end_before_start: "終了が開始より前",
+          subtotal_mismatch: "小計が数量×単価と不一致",
+          parentMissing: "参照元が欠損",
+          parentInvalid: "参照元から計算できない",
+          datetimeMode: "生成方法",
+          random: "範囲からランダム",
+          sequenceTime: "一定間隔",
+          timeUnit: "単位",
+          millisecond: "ミリ秒",
+          second: "秒",
+          minute: "分",
+          hour: "時間",
+          day: "日",
+          clock: "時間基準",
+          localClock: "入力どおりの日時",
+          utcClock: "UTCの時点",
+          offsetMinutes: "入力のUTCオフセット（分、日本は540）",
+          lastTime: "最終行",
+          timeError: "実在する開始日時、0以外の整数間隔、UTCオフセットと最終日時を確認してください。",
+          relations: "他の列から生成",
+          independent: "独立して生成",
+          endAfterStart: "開始日時から終了日時を生成",
+          subtotal: "数量×単価で小計を生成",
+          sourceId: "開始日時列",
+          quantityId: "数量列",
+          unitPriceId: "単価列",
+          scale: "小計の小数桁数",
+          refError: "関係の参照元と列の型を確認してください。",
+          clockMismatch: "開始・終了の時間基準をそろえてください。",
+          cycleError: "列間ルールに循環または参照切れがあります。",
+          relationRange: "加算範囲または小数桁数を確認してください。",
+          parquetFields: "Parquetの列ごとの出力型",
+          autoType: "自動",
+          timestamp_local_ms: "TIMESTAMP（入力どおり・ミリ秒）",
+          timestamp_utc_ms: "TIMESTAMP（UTC・ミリ秒）",
+          parquetHint: '型に収まらない異常値があると保存時に行番号を表示します。例: {names}',
+          affected: '関連するケース {cases} 件、列間ルール {rules} 件',
+          outside: '設定範囲の外側',
+          parquetError: "{name} のデータ行 {row} を指定型で保存できません。",
+          asString: "この列をSTRINGにして保存",
+          dropInvalid: "この列の異常指定を外して再生成",
+          genRange: "生成値が日時・数値の範囲を超えました。範囲を狭めてください。",
+          csvFrom: "CSVから列を作る",
+          csvInput: "見出しまたはサンプルCSV",
+          csvFile: "CSVファイル",
+          csvInspect: "列を確認",
+          csvUse: "この列構成を使う",
+          csvNote: "先頭100行・1 MiBまでで推定します。見本の値は保存しません。",
+          csvSample: "見本",
+          csvShape: "CSVのデータ行 {row} の列数を確認してください。",
+          csvInvalid: "CSVの見出し、文字コード、引用符を確認してください（最大200列）。",
+          csvNames: "空欄、重複、80文字を超える列名を修正してください。",
+          csvSummary: "{n}列・サンプル{rows}行",
+          csvReplace: "現在の{cols}列・ケース{cases}件・列間ルール{rules}件および型指定を置き換えます。行数とSeedは引き継ぎます。",
+          selectSource: "列を選択",
+          workflowHelp: "一定間隔の日時や他の列からの計算は列設定で選びます。「ケースを指定」は末尾に1行1ケースを生成し、一覧CSVで照合できます。CSVから列構成を取り込めます。Parquetを選ぶと列型を指定できます。",
           errorColumn: '{index}列目（{name}）　{detail}', errorUnnamedColumn: '{index}列目　{detail}',
           errorIntegerBound: '{field}には、−9,007,199,254,740,991から9,007,199,254,740,991までの整数を入力してください。',
           errorIntegerSpan: '範囲を狭めてください。両端を含めて指定できる整数は9,007,199,254,740,991個までです。',
@@ -884,6 +987,82 @@ SOFTWARE.</pre>
           buildInfo: 'アプリ情報', appVersion: 'バージョン', appLicense: 'ライセンス', licenseTextTitle: 'ライセンス全文', builtAt: '生成日時'
         },
         en: {
+          caseMode: "Test method",
+          mix: "Mix by percentage",
+          cases: "Specify exact cases",
+          caseCount: "Count",
+          caseColumn: "Target column",
+          caseCode: "Case",
+          normalCount: "{normal} normal rows · {count} case rows",
+          addCase: "Add case",
+          removeCase: "Remove",
+          caseError: "Choose an existing column, a supported case and a positive count.",
+          caseOverflow: "You requested {total} case rows. Add {excess} rows or reduce the cases.",
+          caseFile: "Save case list as CSV",
+          caseHelp: "Normal rows come first, followed by one case per row in the order shown.",
+          missingCase: "Missing value",
+          invalidCase: "Invalid test value for this column",
+          boundaryCase: "Boundary value",
+          at_min: "Lower endpoint",
+          at_max: "Upper endpoint",
+          malformed: "Malformed date or timestamp",
+          invalid_format: "Malformed email address",
+          end_before_start: "End precedes start",
+          subtotal_mismatch: "Subtotal differs from quantity × unit price",
+          parentMissing: "Source value is missing",
+          parentInvalid: "Source value cannot be used",
+          datetimeMode: "Generation method",
+          random: "Random within range",
+          sequenceTime: "Fixed interval",
+          timeUnit: "Unit",
+          millisecond: "Milliseconds",
+          second: "Seconds",
+          minute: "Minutes",
+          hour: "Hours",
+          day: "Days",
+          clock: "Clock basis",
+          localClock: "Local wall time",
+          utcClock: "UTC instant",
+          offsetMinutes: "Input UTC offset (minutes, Japan = 540)",
+          lastTime: "Last row",
+          timeError: "Check the start, nonzero integer interval, UTC offset and final date.",
+          relations: "Generate from other columns",
+          independent: "Independent",
+          endAfterStart: "End time from start time",
+          subtotal: "Subtotal from quantity × unit price",
+          sourceId: "Start time column",
+          quantityId: "Quantity column",
+          unitPriceId: "Unit price column",
+          scale: "Subtotal decimal places",
+          refError: "Select compatible source columns for the relationship.",
+          clockMismatch: "Use the same clock basis for start and end.",
+          cycleError: "A column relationship is circular or has a missing source.",
+          relationRange: "Check the offset range or decimal places.",
+          parquetFields: "Parquet column types",
+          autoType: "Auto",
+          timestamp_local_ms: "TIMESTAMP (local, milliseconds)",
+          timestamp_utc_ms: "TIMESTAMP (UTC, milliseconds)",
+          parquetHint: 'An incompatible value will be identified by data row when saving. Check: {names}',
+          affected: '{cases} related cases, {rules} dependent columns',
+          outside: 'Outside the configured range',
+          parquetError: "Column {name}, data row {row} cannot be saved with this type.",
+          asString: "Save this column as STRING",
+          dropInvalid: "Remove invalid cases in this column and regenerate",
+          genRange: "A generated date or number exceeds its range. Narrow the settings.",
+          csvFrom: "Create columns from CSV",
+          csvInput: "Header or sample CSV",
+          csvFile: "CSV file",
+          csvInspect: "Review columns",
+          csvUse: "Use these columns",
+          csvNote: "Infer from up to 100 rows and 1 MiB. Sample values are discarded.",
+          csvSample: "Sample",
+          csvShape: "Check the column count at CSV data row {row}.",
+          csvInvalid: "Check the header, encoding and quotes (maximum 200 columns).",
+          csvNames: "Correct empty, duplicate or overlong column names.",
+          csvSummary: "{n} columns · {rows} sample rows",
+          csvReplace: "Replace {cols} columns, {cases} cases, {rules} relationships and their type settings. Keep the row count and Seed.",
+          selectSource: "Choose a column",
+          workflowHelp: "Choose fixed intervals and relationships in the column editor. Exact cases occupy one trailing row each. Save the case CSV to check them. Import headers from CSV and choose column types when saving Parquet.",
           errorColumn: 'Column {index} ({name}) — {detail}', errorUnnamedColumn: 'Column {index} — {detail}',
           errorIntegerBound: 'For {field}, enter a whole number from −9,007,199,254,740,991 to 9,007,199,254,740,991.',
           errorIntegerSpan: 'Narrow the range to at most 9,007,199,254,740,991 distinct integers, including both endpoints.',
@@ -996,6 +1175,7 @@ SOFTWARE.</pre>
       let previewCopyBusy = false;
       let previewCopyStatusKey = '';
       let previewCopyRestoreFocus = null;
+      const rules = workflowRules();
       let nextColumnId = 1;
       let validationBannerActive = false;
       let appliedTemplate = null;
@@ -1148,25 +1328,70 @@ SOFTWARE.</pre>
         }
         return columns;
       }
+      function columnKey(c) { return c.key || 'c' + c.id; }
+      function hasExtensions() {
+        return Boolean(state.testPlan || state.columns.some(c => c.parquetType || c.relation || c.settings.mode === 'sequence'));
+      }
+      function relationIssue(c, columns) {
+        const r = c.relation;
+        if (!r) return '';
+        const parent = key => columns.find(p => columnKey(p) === key);
+        if (r.kind === 'endAfterStart' && c.type === 'datetime') {
+          const source = parent(r.sourceId);
+          if (source?.type !== 'datetime' || source === c) return 'refError';
+          if ((source.settings.clock || 'utc') !== (c.settings.clock || 'utc')) return 'clockMismatch';
+          const low = rules.numeric(r.min), high = rules.numeric(r.max);
+          if (!Object.hasOwn(rules.units,r.unit) || !Number.isSafeInteger(low) || !Number.isSafeInteger(high) ||
+              low < 0 || high < low || !Number.isSafeInteger(high * rules.units[r.unit])) return 'relationRange';
+          return '';
+        }
+        if (r.kind === 'subtotal' && rules.numbers.includes(c.type)) {
+          if (!rules.integerTypes.includes(parent(r.quantityId)?.type) || (parent(r.quantityId)?.relation?.kind === 'subtotal' && +parent(r.quantityId).relation.scale !== 0) || !rules.numbers.includes(parent(r.unitPriceId)?.type)) return 'refError';
+          if (!Number.isInteger(rules.numeric(r.scale)) || +r.scale < 0 || +r.scale > 10) return 'relationRange';
+          return '';
+        }
+        return 'refError';
+      }
+      function testPlanIssue(schema) {
+        const plan = schema.testPlan;
+        if (!plan) return '';
+        if (!['mix','cases'].includes(plan.mode) || !Array.isArray(plan.cases) || plan.cases.some(c=>!c || typeof c !== 'object')) return translate('caseError');
+        let total = 0;
+        for (const entry of plan.cases) {
+          const col = schema.columns.find(c => columnKey(c) === entry?.columnId);
+          if (!col || !rules.caseCodes(col).includes(entry.code) || !Number.isSafeInteger(rules.numeric(entry.count)) || +entry.count < 1)
+            return translate('caseError');
+          total += Number(entry.count);
+        }
+        return plan.mode === 'cases' && total > schema.rowCount ? format('caseOverflow',{total,excess:total-schema.rowCount}) : '';
+      }
       function serializeColumns(trimNames = false) {
+        const extended = hasExtensions();
         // Editor IDs survive renaming and moving. Only schema-local positions travel with files and workers.
         const nameIndices = new Map();
         state.columns.forEach((column, index) => { if (column.type === 'ja_name') nameIndices.set(column.id, index); });
         return state.columns.map(column => {
           const settings = { ...column.settings };
           if (column.type === 'ja_kana' && nameIndices.has(column.sourceColumnId)) settings.sourceColumn = nameIndices.get(column.sourceColumnId);
-          return { name: trimNames ? column.name.trim() : column.name, type: column.type, settings, test: normalizeTestSettings(column.type, column.test) };
+          const result = { name: trimNames ? column.name.trim() : column.name, type: column.type, settings, test: normalizeTestSettings(column.type, column.test) };
+          if (extended) result.id = columnKey(column);
+          if (column.relation) result.relation = {...column.relation};
+          if (column.parquetType) result.parquetType = column.parquetType;
+          return result;
         });
       }
       function loadSettings() {
         const raw = readStorage(storageKeys.settings); if (!raw) return null;
         try {
-          const parsed = JSON.parse(raw); if (!Array.isArray(parsed.columns)) return null;
+          const parsed = JSON.parse(raw); if (parsed.version === 2) return parseSchemaFile(raw);
+          if (!Array.isArray(parsed.columns)) return null;
           return { rowCount: Number.isInteger(parsed.rowCount) ? parsed.rowCount : 100, seed: typeof parsed.seed === 'string' ? parsed.seed.slice(0,128) : '', columns: restoreKanaSources(parsed.columns.map(normalizeLoadedColumn)) };
         } catch { return null; }
       }
       function saveSettings() {
-        const serializable = { rowCount: Number(state.rowCount), seed: String(state.seed ?? ''), columns: serializeColumns() };
+        // Keep the last loadable extended schema while a new reference or numeric field is incomplete.
+        if (hasExtensions() && validate(state)) return;
+        const serializable = hasExtensions() ? schemaPayload() : { rowCount: Number(state.rowCount), seed: String(state.seed ?? ''), columns: serializeColumns() };
         writeStorage(storageKeys.settings, JSON.stringify(serializable));
       }
       function clearGenerated(messageKey = '') {
@@ -1184,6 +1409,7 @@ SOFTWARE.</pre>
         $('#errorBanner').classList.toggle('show', Boolean(message));
       }
       function invalidateAfterChange(messageKey = 'settingsChanged') {
+        $('#parquetRepair').hidden = true;
         updateTemplateAction();
         const hadWork = generatedRowCount || generationBusy || exportBusy;
         cancelGeneration(true); cancelExport(true); saveSettings();
@@ -1209,7 +1435,121 @@ SOFTWARE.</pre>
       function selectMarkup(setting, labelKey, options, selected) {
         return `<label class="compact-field"><span class="compact-label">${escapeHtml(translate(labelKey))}</span><select data-setting="${setting}">${options.map(([value,key]) => `<option value="${value}"${String(value) === String(selected) ? ' selected' : ''}>${escapeHtml(translate(key))}</option>`).join('')}</select></label>`;
       }
-      function settingsMarkup(column) {
+      function optionMarkup(value,label,chosen) {
+        return `<option value="${escapeHtml(value)}"${value === chosen ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+      }
+      function fieldSelect(label, attr, options, chosen) {
+        return `<label class="compact-field"><span class="compact-label">${escapeHtml(label)}</span><select ${attr}>${options.map(([v,t])=>optionMarkup(v,t,chosen)).join('')}</select></label>`;
+      }
+      function fieldInput(label,attr,value,type='number',extra='') {
+        return `<label class="compact-field"><span class="compact-label">${escapeHtml(label)}</span><input type="${type}" ${attr} ${extra} value="${escapeHtml(value ?? '')}"></label>`;
+      }
+      function unitChoices() { return Object.keys(rules.units).map(k=>[k,translate(k)]); }
+      function relationMarkup(c) {
+        const kind = c.type === 'datetime' ? 'endAfterStart' : rules.numbers.includes(c.type) ? 'subtotal' : '';
+        if (!kind) return '';
+        const r = c.relation;
+        const parts = [fieldSelect(translate('relations'),'data-relation="kind"',[['',translate('independent')],[kind,translate(kind)]],r?.kind || '')];
+        if (r) {
+          for (const name of (kind === 'subtotal' ? ['quantityId','unitPriceId'] : ['sourceId'])) {
+            const types = name === 'sourceId' ? ['datetime'] : name === 'quantityId' ? rules.integerTypes : rules.numbers;
+            const candidates = state.columns.filter(col=>col !== c && types.includes(col.type));
+            parts.push(fieldSelect(translate(name),`data-relation="${name}"`,[['',translate('selectSource')],...candidates.map(col=>[columnKey(col),col.name])],r[name]));
+          }
+          if (kind === 'subtotal') parts.push(fieldInput(translate('scale'),'data-relation="scale"',r.scale));
+          else {
+            for (const name of ['min','max']) parts.push(fieldInput(translate(name),`data-relation="${name}"`,r[name]));
+            parts.push(fieldSelect(translate('timeUnit'),'data-relation="unit"',unitChoices(),r.unit));
+          }
+        }
+        return `<details ${r?'open':''}><summary>${translate('relations')}</summary><div class="workflow-fields">${parts.join('')}</div></details>`;
+      }
+      function settingsMarkup(c) {
+        const s = c.settings;
+        let body = c.relation ? '' : basicSettingsMarkup(c);
+        if (c.type === 'datetime' && !c.relation) {
+          const mode = fieldSelect(translate('datetimeMode'),'data-setting="mode"',[['random',translate('random')],['sequence',translate('sequenceTime')]],s.mode || 'random');
+          if (s.mode !== 'sequence') body = mode + body;
+          else {
+            const items = [mode,fieldInput(translate('startDatetime'),'data-setting="start"',s.start,'datetime-local','step="0.001"'),
+              fieldInput(translate('step'),'data-setting="step"',s.step), fieldSelect(translate('timeUnit'),'data-setting="unit"',unitChoices(),s.unit),
+              fieldSelect(translate('clock'),'data-setting="clock"',[['local',translate('localClock')],['utc',translate('utcClock')]],s.clock)];
+            if (s.clock === 'utc') items.push(fieldInput(translate('offsetMinutes'),'data-setting="offsetMinutes"',s.offsetMinutes ?? 0));
+            items.push(selectMarkup('format','datetimeFormat',[['iso','datetimeIso'],['space','datetimeSpace']],s.format));
+            body = `<div class="workflow-fields">${items.join('')}</div><small data-last-time></small>`;
+          }
+        }
+        return body + relationMarkup(c);
+      }
+      function updateTimeHints() {
+        for (const el of $('#columnList').querySelectorAll('[data-last-time]')) {
+          const c = columnById(el.closest('.column-row').dataset.columnId);
+          const last = rules.timeAt(c.settings,Number(state.rowCount)-1);
+          el.textContent = translate('lastTime') + ' · ' + (Number.isFinite(last) ? rules.clockText(last,c.settings) : '—');
+        }
+      }
+      function caseLabel(code) {
+        if (code === 'dependency.missing') return translate('parentMissing');
+        if (code === 'dependency.invalid') return translate('parentInvalid');
+        const last = code.split('.').pop();
+        return translate(({missing:'missingCase', invalid:'invalidCase',boundary:'boundaryCase'})[last] || last);
+      }
+      function updateCaseTotals() {
+        const count = (state.testPlan?.cases || []).reduce((n,c)=>n+(Number(c.count)||0),0);
+        $('#caseTotals').textContent = count > state.rowCount ? format('caseOverflow',{total:count,excess:count-state.rowCount}) : format('normalCount',{count,normal:state.rowCount-count});
+      }
+      function renderCases() {
+        const focused = document.activeElement;
+        const entryIndex = focused?.closest('[data-entry]')?.dataset.entry;
+        const focusedField = focused?.dataset.case;
+        const plan = state.testPlan || {mode:'mix',cases:[]};
+        const active = plan.mode === 'cases';
+        $('#caseMode').value = plan.mode; $('#casePanel').hidden = !active;
+        $('#testPresetButtons').hidden = active; $('#testPresetHelp').hidden = active;
+        $('#addCase').disabled = !state.columns.length;
+        $('#caseRows').innerHTML = plan.cases.map((entry,i) => {
+          const col = state.columns.find(c=>columnKey(c) === entry.columnId);
+          const cols = [['',translate('selectSource')],...state.columns.map(c=>[columnKey(c),c.name])];
+          const codes = col ? rules.caseCodes(col) : [];
+          return `<div class="workflow-line" data-entry="${i}">${fieldSelect(translate('caseColumn'),'data-case="columnId"',cols,entry.columnId)}${fieldSelect(translate('caseCode'),'data-case="code"',codes.map(k=>[k,caseLabel(k)]),entry.code)}${fieldInput(translate('caseCount'),'data-case="count"',entry.count,'number','min="1"')}<button type="button" class="button" data-remove="${i}">${translate('removeCase')}</button></div>`;
+        }).join('');
+        updateCaseTotals();
+        if (entryIndex !== undefined && focusedField) $('#caseRows').querySelector(`[data-entry="${entryIndex}"] [data-case="${focusedField}"]`)?.focus({preventScroll:true});
+      }
+      function mayConflict(c) {
+        if (!c.parquetType || ['auto','string','double'].includes(c.parquetType)) return false;
+        if (state.testPlan?.mode !== 'cases') return Number(c.test.invalid) > 0;
+        return state.testPlan.cases.some(e=>e.columnId === columnKey(c) && /malformed$|boolean\.invalid$/.test(e.code));
+      }
+      function renderParquet() {
+        const show = $('#exportFormat').value === 'parquet';
+        $('#parquetPanel').hidden = !show;
+        if (!show) { $('#parquetRepair').hidden = true; return; }
+        const risky = state.columns.filter(mayConflict).map(c=>c.name);
+        $('#parquetHint').textContent = risky.length ? format('parquetHint',{names:risky.join(', ')}) : '';
+        $('#parquetFields').innerHTML = state.columns.map((c,i) => {
+          const choices = rules.parquetTypes(c).map(value => {
+            const label = value === 'auto' ? translate('autoType') + ' · ' + rules.autoKind(c,state.testPlan,columnKey(c)).toUpperCase()
+              : value.startsWith('timestamp_') ? translate(value) : value.toUpperCase();
+            return [value,label];
+          });
+          return fieldSelect(c.name,`data-parquet="${i}"`,choices,c.parquetType || 'auto');
+        }).join('');
+      }
+      function updateRelation(c,field,value) {
+        if (field === 'kind') {
+          if (!value) delete c.relation;
+          if (value === 'subtotal') c.relation = {kind:value,quantityId:'',unitPriceId:'',scale:2};
+          if (value === 'endAfterStart') c.relation = {kind:value,sourceId:'',min:0,max:30,unit:'minute'};
+        } else if (c.relation) {
+          c.relation[field] = value;
+          if (field === 'sourceId') {
+            const parent = state.columns.find(p=>columnKey(p) === value);
+            c.settings.clock = parent?.settings.clock || 'utc';
+          }
+        }
+      }
+      function basicSettingsMarkup(column) {
         const s = column.settings || {};
         if (column.type === 'sequence') return `<div class="inline-fields"><label class="compact-field"><span class="compact-label">${escapeHtml(translate('start'))}</span><input data-setting="start" type="number" step="1" value="${escapeHtml(s.start ?? 1)}"></label><label class="compact-field"><span class="compact-label">${escapeHtml(translate('step'))}</span><input data-setting="step" type="number" step="1" value="${escapeHtml(s.step ?? 1)}"></label></div>`;
         if (column.type === 'integer') return `<div class="inline-fields"><label class="compact-field"><span class="compact-label">${escapeHtml(translate('min'))}</span><input data-setting="min" type="number" step="1" value="${escapeHtml(s.min ?? 0)}"></label><label class="compact-field"><span class="compact-label">${escapeHtml(translate('max'))}</span><input data-setting="max" type="number" step="1" value="${escapeHtml(s.max ?? 100)}"></label></div>`;
@@ -1236,6 +1576,7 @@ SOFTWARE.</pre>
         return `<div class="inline-fields one"><label class="compact-field"><span class="compact-label">${escapeHtml(translate('length'))}</span><input data-setting="length" type="number" min="1" max="128" step="1" value="${escapeHtml(s.length ?? 8)}"></label></div>`;
       }
       function testSettingsMarkup(column) {
+        if (state.testPlan?.mode === 'cases') return '<span class="field-help">' + translate('cases') + '</span>';
         const test = normalizeTestSettings(column.type, column.test);
         const boundaryDisabled = !supportsBoundary(column.type);
         return `<div class="test-fields">
@@ -1345,6 +1686,10 @@ SOFTWARE.</pre>
           if (!Number.isInteger(length) || length < 1 || length > 128) return setting('errorString', 'length');
         } else if (column.type === 'choice') {
           if (!parseChoices(column.settings.values).length) return setting('errorChoice', 'values');
+        } else if (column.type === 'datetime' && column.settings.mode === 'sequence') {
+          const s = column.settings;
+          if (!['local','utc'].includes(s.clock) || !Object.hasOwn(rules.units,s.unit) ||
+              !Number.isFinite(rules.timeAt(s,0)) || !Number.isFinite(rules.timeAt(s,rowCount-1))) return setting('timeError','start','step');
         } else if (column.type === 'date' || column.type === 'datetime') {
           const parse = column.type === 'date' ? parseDateOnly : parseDateTime;
           const key = column.type === 'date' ? 'errorDate' : 'errorDatetime';
@@ -1382,7 +1727,7 @@ SOFTWARE.</pre>
         const active = document.activeElement;
         const row = active?.closest('.column-row');
         if (!row) return null;
-        const attribute = ['data-role', 'data-setting', 'data-test-setting', 'data-action'].find(name => active.hasAttribute(name));
+        const attribute = ['data-role', 'data-setting', 'data-test-setting', 'data-relation', 'data-action'].find(name => active.hasAttribute(name));
         if (!attribute) return null;
         return { id: row.dataset.columnId, attribute, value: active.getAttribute(attribute), start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection };
       }
@@ -1418,14 +1763,24 @@ SOFTWARE.</pre>
         $('#emptyColumns').hidden = state.columns.length > 0;
         $('#columnCountText').textContent = format('columnsCount', { count: new Intl.NumberFormat(language).format(state.columns.length) });
         refreshColumnFeedback();
+        renderCases(); renderParquet(); updateTimeHints();
         restoreColumnFocus(focus);
       }
       function columnById(id) { return state.columns.find(column => column.id === Number(id)); }
       function updateColumnFromElement(row, target) {
         const column = columnById(row.dataset.columnId); if (!column) return;
         const presetBefore = detectPreset();
+        if (target.dataset.relation) {
+          updateRelation(column,target.dataset.relation,target.value);
+          if (['kind','sourceId'].includes(target.dataset.relation)) renderColumns();
+          invalidateAfterChange(); return;
+        }
         if (target.matches('[data-role="name"]')) {
           column.name = target.value;
+          $('#columnList').querySelectorAll('[data-relation]').forEach(select=>{
+            const option = select.querySelector('option[value="' + columnKey(column) + '"]');
+            if (option) option.textContent = column.name;
+          });
           if (column.type === 'ja_name') {
             // Update option text in place so renaming preserves the caret and IME composition.
             $('#columnList').querySelectorAll('[data-setting="sourceColumn"]').forEach(select => {
@@ -1436,7 +1791,7 @@ SOFTWARE.</pre>
         }
         if (target.matches('[data-role="type"]')) {
           if (column.type !== target.value) {
-            delete column.sourceColumnId;
+            delete column.sourceColumnId; delete column.relation; delete column.parquetType;
             if (column.type === 'ja_name') {
               state.columns.forEach(other => { if (other.sourceColumnId === column.id) delete other.sourceColumnId; });
             }
@@ -1449,11 +1804,23 @@ SOFTWARE.</pre>
           if (source?.type === 'ja_name') column.sourceColumnId = source.id;
           else delete column.sourceColumnId;
         } else if (target.matches('[data-setting]')) {
-          column.settings[target.dataset.setting] = target.value;
+          const key = target.dataset.setting;
+          column.settings[key] = target.value;
+          if (key === 'mode' && target.value === 'sequence') {
+            Object.assign(column.settings,{step:column.settings.step || 1,unit:column.settings.unit || 'second',clock:column.settings.clock || 'local'});
+            column.parquetType = 'timestamp_' + column.settings.clock + '_ms';
+          }
+          if (key === 'mode' && target.value === 'random') {
+            delete column.settings.mode; delete column.settings.clock;
+            if (column.settings.start?.includes('.')) column.settings.start = column.settings.start.split('.')[0];
+          }
+          if (key === 'clock' && column.parquetType?.startsWith('timestamp_')) column.parquetType = 'timestamp_' + target.value + '_ms';
+          if (key === 'mode' || key === 'clock') renderColumns();
         } else if (target.matches('[data-test-setting]')) {
           column.test = { ...column.test, [target.dataset.testSetting]: target.value }; if (!supportsBoundary(column.type)) column.test.boundary = 0;
         }
-        invalidateAfterChange(); updatePresetUI();
+        invalidateAfterChange(); updatePresetUI(); updateTimeHints();
+        if (target.matches('[data-role="name"]')) { renderCases(); renderParquet(); }
       }
       function moveColumn(index, delta) {
         const target = index + delta; if (target < 0 || target >= state.columns.length) return;
@@ -1462,12 +1829,14 @@ SOFTWARE.</pre>
       function duplicateColumn(index) {
         if (index < 0 || index >= state.columns.length || state.columns.length >= 200) return;
         const source = state.columns[index];
-        const baseName = `${source.name || 'column'}_copy`;
+        const baseName = `${(source.name || 'column').slice(0,70)}_copy`;
         const existingNames = new Set(state.columns.map(column => column.name));
         let copyName = baseName; let suffix = 2;
         while (existingNames.has(copyName)) copyName = `${baseName}_${suffix++}`;
         const copy = newColumn(source.type, copyName, 'normal');
         copy.settings = { ...(source.settings || {}) };
+        if (source.relation) copy.relation = {...source.relation};
+        if (source.parquetType) copy.parquetType = source.parquetType;
         if (source.type === 'ja_kana' && columnById(source.sourceColumnId)?.type === 'ja_name') copy.sourceColumnId = source.sourceColumnId;
         copy.test = normalizeTestSettings(source.type, source.test);
         state.columns.splice(index + 1, 0, copy);
@@ -1483,6 +1852,7 @@ SOFTWARE.</pre>
           if (!ok) return;
         }
         const currentPreset = detectPreset();
+        delete state.testPlan;
         state.columns = templateColumns(templateName, currentPreset === 'custom' ? 'normal' : currentPreset);
         appliedTemplate = { name: templateName, columns: state.columns };
         lastGeneratedSeed = ''; generatedPreviewRows = []; generatedPreviewMeta = []; generatedRowCount = 0; generatedSnapshot = null; generatedTestCounts = { missing: 0, boundary: 0, invalid: 0 };
@@ -1493,11 +1863,20 @@ SOFTWARE.</pre>
       }
       function deleteColumn(index) {
         if (index < 0 || index >= state.columns.length) return;
-        const [removed] = state.columns.splice(index, 1); invalidateAfterChange();
+        const [removed] = state.columns.splice(index, 1);
+        const removedKey = columnKey(removed);
+        const plan = state.testPlan;
+        const removedCases = (plan?.cases || []).map((item,position)=>({item,position})).filter(e=>e.item.columnId === removedKey);
+        if (plan) plan.cases = plan.cases.filter(item=>item.columnId !== removedKey);
+        const dependent = state.columns.filter(c=>c.relation && [c.relation.sourceId,c.relation.quantityId,c.relation.unitPriceId].includes(removedKey)).length;
+        const impact = removedCases.length || dependent ? ' · ' + format('affected',{cases:removedCases.length,rules:dependent}) : '';
+        invalidateAfterChange();
         const neighbor = state.columns[Math.min(index, state.columns.length - 1)];
         renderColumns({ id: neighbor?.id, attribute: 'data-role', value: 'name' });
-        AppToast.show({ message: format('deleted', { name: removed.name || translate('columnName') }), actionLabel: translate('undo'), duration: 5000, onAction: () => {
-          state.columns.splice(Math.min(index, state.columns.length), 0, removed); invalidateAfterChange(); renderColumns({ id: removed.id, attribute: 'data-role', value: 'name' }); AppToast.show({ message: translate('undone') });
+        AppToast.show({ message: format('deleted', { name: removed.name || translate('columnName') }) + impact, actionLabel: translate('undo'), duration: 5000, onAction: () => {
+          state.columns.splice(Math.min(index, state.columns.length), 0, removed);
+          if (plan && state.testPlan === plan) for (const {item,position} of removedCases) plan.cases.splice(position,0,item);
+          invalidateAfterChange(); renderColumns({ id: removed.id, attribute: 'data-role', value: 'name' }); AppToast.show({ message: translate('undone') });
         }});
       }
       function columnIssues(schema) {
@@ -1508,7 +1887,8 @@ SOFTWARE.</pre>
         }
         schema.columns.forEach((column, index) => {
           const name = column.name.trim();
-          const issue = columnIssue(column, counts.get(name), Number(schema.rowCount));
+          const relationError = relationIssue(column,schema.columns);
+          const issue = relationError ? fieldIssue('role',['type'],translate(relationError)) : columnIssue(column, counts.get(name), Number(schema.rowCount));
           if (issue) {
             const message = format(name ? 'errorColumn' : 'errorUnnamedColumn', { index: index + 1, name, detail: issue.message });
             issues.set(column.id, { ...issue, message, columnId: column.id });
@@ -1521,7 +1901,12 @@ SOFTWARE.</pre>
         if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return { message: translate('errorRows'), selector: '#rowCount' };
         if (rows * schema.columns.length > MAX_CELLS) return { message: translate('errorCells'), selector: '#rowCount' };
         if (!schema.columns.length) return { message: translate('errorNoColumns'), selector: '#emptyAddColumnButton' };
-        return issues.values().next().value;
+        if (issues.size) return issues.values().next().value;
+        if (schema.columns.some(c=>c.relation)) {
+          try { rules.compile(schema.columns.map(c=>({...c,id:columnKey(c)}))); } catch { return {message:translate('cycleError'),selector:'#columnList'}; }
+        }
+        const message = testPlanIssue(schema);
+        if (message) return {message,selector:'#caseMode'};
       }
       function refreshColumnFeedback(issues = columnIssues(state)) {
         for (const row of $('#columnList').children) {
@@ -1780,7 +2165,114 @@ SOFTWARE.</pre>
         if (column.type === 'company') return randomCompany();
         return randomString(Number(column.settings.length));
       }
-      function generatorWorkerMain() {
+      function workflowRules() {
+        const units = { millisecond: 1, second: 1000, minute: 60000, hour: 3600000, day: 86400000 };
+        const numbers = ['integer','sequence','decimal','percent','money'];
+        const integerTypes = ['sequence','integer'];
+        const earliest = Date.parse('0001-01-01T00:00:00.000Z');
+        const latest = Date.parse('9999-12-31T23:59:59.999Z');
+        function numeric(value) {
+          return (typeof value === 'number' || typeof value === 'string') && String(value).trim() ? Number(value) : NaN;
+        }
+        function parseClock(value) {
+          const text = String(value).replace(' ', 'T').replace(/Z$/, '');
+          const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?$/.exec(text);
+          if (!match) return NaN;
+          const iso = `${match[1]}:${match[2] || '00'}.${(match[3] || '').padEnd(3,'0')}Z`;
+          const ms = Date.parse(iso);
+          return ms >= earliest && ms <= latest && new Date(ms).toISOString() === iso ? ms : NaN;
+        }
+        function timeAt(settings, index) {
+          const offset = settings.clock === 'utc' ? numeric(settings.offsetMinutes ?? 0) : 0;
+          const step = numeric(settings.step);
+          const delta = index * step * units[settings.unit];
+          const start = parseClock(settings.start);
+          const wall = start + delta;
+          const instant = wall - offset * 60000;
+          if (!Number.isSafeInteger(step) || step === 0 || !Object.hasOwn(units,settings.unit) || !Number.isSafeInteger(delta) ||
+              !Number.isInteger(offset) || Math.abs(offset) > 840 ||
+              wall < earliest || wall > latest || instant < earliest || instant > latest) return NaN;
+          return instant;
+        }
+        function clockText(ms, settings) {
+          if (!Number.isFinite(ms) || ms < earliest || ms > latest) throw Error('date-range');
+          const iso = new Date(ms).toISOString();
+          const text = settings.clock === 'local' ? iso.slice(0,-1) : iso;
+          return settings.format === 'space' ? text.replace('T',' ') : text;
+        }
+        function caseCodes(column) {
+          const codes = ['missing'];
+          if (!column.relation && ['integer','sequence','decimal','money','percent','date','datetime'].includes(column.type)) {
+            codes.push(column.type + '.at_min', column.type + '.at_max');
+          }
+          codes.push(column.type + (column.type === 'email' ? '.invalid_format' :
+            ['date','datetime'].includes(column.type) ? '.malformed' : '.invalid'));
+          if (column.relation) codes.push(column.relation.kind === 'subtotal' ? 'relation.subtotal_mismatch' : 'relation.end_before_start');
+          return codes;
+        }
+        function parquetTypes(col) {
+          const result = ['auto','string'];
+          if (col.relation?.kind === 'subtotal' ? Number(col.relation.scale) === 0 : integerTypes.includes(col.type)) result.push('int32','int64');
+          if (numbers.includes(col.type)) result.push('double');
+          if (col.type === 'boolean') result.push('boolean');
+          if (col.type === 'date') result.push('date');
+          if (col.type === 'datetime') result.push('timestamp_local_ms','timestamp_utc_ms');
+          return result;
+        }
+        function compile(columns) {
+          const positions = new Map(columns.map((c,i) => [c.id,i]));
+          const order = [], marks = new Uint8Array(columns.length), sources = [];
+          function visit(i) {
+            if (marks[i] === 2) return;
+            if (marks[i] === 1) throw Error('cycle');
+            marks[i] = 1;
+            const r = columns[i].relation;
+            if (r) {
+              const refs = r.kind === 'subtotal' ? [r.quantityId,r.unitPriceId] : [r.sourceId];
+              sources[i] = refs.map(key => {
+                if (!positions.has(key)) throw Error('reference');
+                const parent = positions.get(key);
+                visit(parent);
+                return parent;
+              });
+            }
+            marks[i] = 2; order.push(i);
+          }
+          columns.forEach((_,i) => visit(i));
+          return { order, sources };
+        }
+        function scaledProduct(quantity, price, scale) {
+          if (!Number.isSafeInteger(quantity) || !Number.isFinite(price)) throw Error('numeric-range');
+          const [mantissa, exponent = '0'] = String(price).toLowerCase().split('e');
+          const decimals = (mantissa.split('.')[1] || '').length - Number(exponent);
+          let value = BigInt(quantity) * BigInt(mantissa.replace('.',''));
+          if (decimals > scale) {
+            const divisor = 10n ** BigInt(decimals - scale);
+            const sign = value < 0n ? -1n : 1n;
+            value = sign * ((sign * value + divisor / 2n) / divisor);
+          } else value *= 10n ** BigInt(scale - decimals);
+          if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) throw Error('numeric-range');
+          return Number(value) / 10 ** scale;
+        }
+        function autoKind(c,plan,id) {
+          const invalid = plan?.mode === 'cases' ? plan.cases.some(e=>e.columnId === id && !e.code.includes('.at_') && e.code !== 'missing') : Number(c.test?.invalid) > 0;
+          if (c.relation?.kind === 'subtotal' && +c.relation.scale > 0) return 'double';
+          if (['integer','sequence'].includes(c.type) && !invalid) return 'int64';
+          if (['integer','sequence','percent','decimal','money'].includes(c.type)) return 'double';
+          if (c.type === 'boolean' && !invalid) {
+            if (c.settings.format === 'true_false') return 'boolean';
+            if (c.settings.format === 'one_zero') return 'int64';
+          }
+          return 'string';
+        }
+        return { autoKind, units, numbers, integerTypes, numeric, parseClock, timeAt, clockText, caseCodes, parquetTypes, compile, scaledProduct };
+      }
+      function workerSource() {
+        return `(${generatorWorkerMain.toString()})(${workflowRules.toString()});`;
+      }
+      function generatorWorkerMain(makeRules) {
+        const rules = makeRules();
+        let lastClock = null;
         let randomSource = () => 0.5;
         let generatorData = null;
         const linkedPeople = new Map();
@@ -1835,11 +2327,13 @@ SOFTWARE.</pre>
           return Number.isFinite(time) && new Date(time).toISOString().slice(0, text.length) === text ? time : NaN;
         }
         function formatDateValue(timestamp, format) {
+          lastClock = timestamp;
           const date = new Date(timestamp); const y = date.getUTCFullYear(); const m = String(date.getUTCMonth()+1).padStart(2,'0'); const d = String(date.getUTCDate()).padStart(2,'0');
           return format === 'slash' ? `${y}/${m}/${d}` : `${y}-${m}-${d}`;
         }
         function formatDateTimeValue(timestamp, format) {
-          const date = new Date(timestamp); const iso = date.toISOString();
+          lastClock = timestamp;
+          const iso = new Date(timestamp).toISOString();
           return format === 'space' ? iso.slice(0,19).replace('T',' ') : iso;
         }
         function decimalPlaces(value) {
@@ -1991,7 +2485,7 @@ SOFTWARE.</pre>
           for (let index = modes.length - 1; index > 0; index -= 1) { const swap = randomInteger(0,index); const value = modes[index]; modes[index] = modes[swap]; modes[swap] = value; }
           return modes;
         }
-        function prepare(snapshot) {
+        function prepare(snapshot, fixed = false) {
           randomSource = createSeededRandom(snapshot.seed);
           // Share one person per source and row, even when its reading comes first.
           // Test-value overrides bypass normal name generation independently in each column.
@@ -2004,22 +2498,130 @@ SOFTWARE.</pre>
             linkedPeople.set(column, group);
           }
           const modes = new Array(snapshot.columns.length);
-          for (let index = 0; index < snapshot.columns.length; index += 1) modes[index] = allocateTestModes(snapshot.columns[index], snapshot.rowCount);
+          for (let index = 0; index < snapshot.columns.length; index += 1) modes[index] = fixed ? null : allocateTestModes(snapshot.columns[index], snapshot.rowCount);
           return modes;
         }
         function modeAt(modeArray, rowIndex) { return modeArray ? modeArray[rowIndex] : 0; }
         function progressInterval(total) { return Math.max(1000, Math.floor(total / 100)); }
         function postProgress(done, total, phase = 'rows') { self.postMessage({ type: 'progress', done, total, percent: total ? Math.min(100, Math.floor(done * 100 / total)) : 100, phase }); }
 
+        function bounds(column, rowCount) {
+          const s = column.settings;
+          switch (column.type) {
+            case 'date': return [s.start,s.end].map(v => formatDateValue(parseDateOnly(v),s.format));
+            case 'datetime': {
+              if (s.mode === 'sequence') {
+                const times = [rules.timeAt(s,0),rules.timeAt(s,rowCount-1)].sort((a,b) => a-b);
+                return times.map(v => rules.clockText(v,s));
+              }
+              return [s.start,s.end].map(v => formatDateTimeValue(parseDateTime(v),s.format));
+            }
+            case 'sequence': return [Number(s.start), Number(s.start) + Number(s.step)*(rowCount-1)].sort((a,b)=>a-b);
+            case 'percent': return [0, s.range === '1' ? 1 : 100];
+            case 'decimal': {
+              const factor = 10 ** Number(s.decimals);
+              const min = Number(s.min), max = Number(s.max);
+              let lo = Math.round(min*factor), hi = Math.round(max*factor);
+              if (lo/factor < min) lo++;
+              if (hi/factor > max) hi--;
+              return [lo/factor,hi/factor];
+            }
+            case 'money': {
+              const span = (Number(s.max)-Number(s.min))/Number(s.step);
+              const steps = Math.floor(span + Number.EPSILON*Math.max(1,span)*4);
+              return [Number(s.min),Number((Number(s.min)+steps*Number(s.step)).toFixed(12))];
+            }
+            default: return [Number(s.min), Number(s.max)];
+          }
+        }
+        function rowContext(snapshot) {
+          const fixed = snapshot.testPlan?.mode === 'cases';
+          const modes = prepare(snapshot, fixed);
+          const graph = rules.compile(snapshot.columns);
+          const indices = new Map(snapshot.columns.map((c,i)=>[c.id,i]));
+          const cases = fixed ? snapshot.testPlan.cases : [];
+          let next = snapshot.rowCount - cases.reduce((n,c)=>n+Number(c.count),0);
+          const blocks = cases.map(c => {
+            const start = next;
+            next += Number(c.count);
+            return {start, end:next, col:indices.get(c.columnId), code:c.code};
+          });
+          const starts = snapshot.columns.map(c => c.settings.mode === 'sequence' ? rules.timeAt(c.settings,0) : null);
+          return { ...graph, modes, blocks, cursor:0, starts };
+        }
+        function generatedRow(snapshot, ctx, index) {
+          const values = [], modes = [], codes = [], times = [];
+          const count = snapshot.rowCount;
+          for (const i of ctx.order) {
+            const col = snapshot.columns[i], s = col.settings, r = col.relation;
+            let mode = modeAt(ctx.modes[i],index);
+            let code = mode ? mode === 1 ? 'missing' : col.type + '.' + modeNames[mode] : '';
+            let value;
+            lastClock = null;
+            if (r && !mode) {
+              const parents = ctx.sources[i];
+              const missing = parents.some(p=>values[p] == null);
+              const invalid = r.kind === 'subtotal' ? !parents.every(p=>typeof values[p] === 'number') : !Number.isFinite(times[parents[0]]);
+              if (missing || invalid) {
+                mode = 1; value = null; code = missing ? 'dependency.missing' : 'dependency.invalid';
+              } else if (r.kind === 'subtotal') value = rules.scaledProduct(values[parents[0]],values[parents[1]],Number(r.scale));
+              else {
+                lastClock = times[parents[0]] + randomInteger(Number(r.min),Number(r.max)) * rules.units[r.unit];
+                value = rules.clockText(lastClock,s);
+              }
+            } else if (col.type === 'datetime' && s.mode === 'sequence' && mode !== 1) {
+              const start = ctx.starts[i], step = Number(s.step)*rules.units[s.unit];
+              const end = start + (count-1)*step;
+              if (!mode) lastClock = start + index*step;
+              else if (mode === 2) lastClock = pick([start,end]);
+              else if (nextRandom() < 0.5) lastClock = Math.min(start,end)-1;
+              if (lastClock == null) value = 'not-a-datetime';
+              else value = rules.clockText(lastClock,s);
+            } else value = specialValueFor(col,index,count,mode);
+            if (mode === 3 && !r) {
+              if (col.type === 'email') code = 'email.invalid_format';
+              else if (['date','datetime'].includes(col.type)) code = col.type + (String(value).startsWith('not-a-') ? '.malformed' : '.outside');
+              else if (rules.numbers.includes(col.type)) code = col.type + '.outside';
+            }
+            values[i] = value; modes[i] = mode; codes[i] = code; times[i] = lastClock;
+          }
+          const block = ctx.blocks[ctx.cursor];
+          if (block && index >= block.start) {
+            const i = block.col, code = block.code, col = snapshot.columns[i];
+            const boundary = code.endsWith('.at_min') || code.endsWith('.at_max');
+            const mode = code === 'missing' ? 1 : boundary ? 2 : 3;
+            let value;
+            lastClock = null;
+            if (mode === 1) value = null;
+            else if (boundary) {
+              value = bounds(col,count)[code.endsWith('.at_max') ? 1 : 0];
+              if (col.type === 'datetime') lastClock = rules.parseClock(value);
+              if (col.type === 'date') lastClock = parseDateOnly(code.endsWith('.at_max') ? col.settings.end : col.settings.start);
+            } else if (code === 'relation.end_before_start') {
+              lastClock = times[ctx.sources[i][0]]-1;
+              value = rules.clockText(lastClock,col.settings);
+            } else if (code === 'relation.subtotal_mismatch') {
+              const scale = Number(col.relation.scale);
+              value = Number((values[i] + 10 ** -scale).toFixed(scale));
+              if (value === values[i]) throw Error('numeric-range');
+            } else if (code === 'datetime.malformed') value = 'not-a-datetime';
+            else if (code === 'date.malformed') value = 'not-a-date';
+            else value = invalidValueFor(col,count);
+            values[i] = value; modes[i] = mode; codes[i] = code; times[i] = lastClock;
+            if (index + 1 === block.end) ctx.cursor++;
+          }
+          return {values,modes,codes,times};
+        }
         function generatePreview(snapshot, previewLimit) {
-          const startedAt = performance.now(); postProgress(0, snapshot.rowCount, 'prepare'); const modesByColumn = prepare(snapshot);
+          const startedAt = performance.now(); postProgress(0, snapshot.rowCount, 'prepare'); const context = rowContext(snapshot);
           const previewRows = []; const previewMeta = []; const counts = { missing: 0, boundary: 0, invalid: 0 }; const interval = progressInterval(snapshot.rowCount);
           const examples = { missing: [], boundary: [], invalid: [] };
           const exampleLimit = 5;
           for (let rowIndex = 0; rowIndex < snapshot.rowCount; rowIndex += 1) {
+            const generated = generatedRow(snapshot,context,rowIndex);
             const row = rowIndex < previewLimit ? Object.create(null) : null; const meta = rowIndex < previewLimit ? Object.create(null) : null;
             for (let columnIndex = 0; columnIndex < snapshot.columns.length; columnIndex += 1) {
-              const column = snapshot.columns[columnIndex]; const modeCode = modeAt(modesByColumn[columnIndex], rowIndex); const value = specialValueFor(column,rowIndex,snapshot.rowCount,modeCode);
+              const column = snapshot.columns[columnIndex], modeCode = generated.modes[columnIndex], value = generated.values[columnIndex];
               if (modeCode) {
                 const mode = modeNames[modeCode];
                 counts[mode] += 1;
@@ -2138,12 +2740,43 @@ SOFTWARE.</pre>
           const bytes = new Uint8Array(4);
           new DataView(bytes.buffer).setUint32(0, number, true); return bytes;
         }
-        function parquetColumnKind(column) {
-          if ((column.type === 'sequence' || column.type === 'integer') && !Number(column.test?.invalid)) return { physical: 2, kind: 'int64' };
-          if (['sequence','integer','decimal','money','percent'].includes(column.type)) return { physical: 5, kind: 'double' };
-          if (column.type === 'boolean' && column.settings?.format === 'true_false' && !Number(column.test?.invalid)) return { physical: 0, kind: 'boolean' };
-          if (column.type === 'boolean' && column.settings?.format === 'one_zero' && !Number(column.test?.invalid)) return { physical: 2, kind: 'int64' };
-          return { physical: 6, kind: 'string' };
+        function parquetValue(column, type, row, i, rowIndex) {
+          const value = row.values[i];
+          if (value == null || !type.explicit || type.kind === 'string') return value;
+          let converted;
+          switch (type.explicit) {
+            case 'date': converted = Number.isFinite(row.times[i]) ? Math.floor(row.times[i]/86400000) : NaN; break;
+            case 'timestamp_local_ms':
+            case 'timestamp_utc_ms': converted = row.times[i]; break;
+            case 'boolean':
+              if ([true,1,'YES'].includes(value)) return true;
+              if ([false,0,'NO'].includes(value)) return false;
+              break;
+            default: converted = value;
+          }
+          if (Number.isFinite(converted)) {
+            if (type.kind === 'double') return converted;
+            if (Number.isSafeInteger(converted) && (type.kind !== 'int32' || (converted >= -2147483648 && converted <= 2147483647))) return converted;
+          }
+          throw Error(`parquet-type:${i}:${rowIndex+1}:${row.modes[i]}:${row.codes[i]}`);
+        }
+        function typeAnnotations(type) {
+          if (type.explicit === 'date') return [[6,'i32',6],[10,'struct',[[6,'struct',[]]]]];
+          if (type.explicit?.startsWith('timestamp_')) {
+            const utc = type.explicit === 'timestamp_utc_ms';
+            const millis = [[1,'struct',[]]];
+            const timestamp = [[1,'bool',utc],[2,'struct',millis]];
+            return [[6,'i32',9],[10,'struct',[[8,'struct',timestamp]]]];
+          }
+          return type.kind === 'string' ? [[6,'i32',0]] : [];
+        }
+        function parquetColumnKind(column, index, snapshot) {
+          const explicit = column.parquetType === 'auto' ? undefined : column.parquetType;
+          const selected = explicit || rules.autoKind(column,snapshot.testPlan,column.id);
+          const kind = {date:'int32',timestamp_local_ms:'int64',timestamp_utc_ms:'int64'}[selected] || selected;
+          const physical = {boolean:0,int32:1,int64:2,double:5,string:6}[kind];
+          if (physical === undefined) throw Error('parquet-type:' + index + ':1');
+          return {physical,kind,explicit};
         }
         function parquetColumnPage(values, kind) {
           const level = [], valueParts = [], utf8 = new TextEncoder();
@@ -2162,6 +2795,11 @@ SOFTWARE.</pre>
             const present = values.filter(value => value != null);
             const bytes = new Uint8Array(Math.ceil(present.length / 8));
             present.forEach((value, index) => { if (value) bytes[index >> 3] |= 1 << (index & 7); });
+            valueParts.push(bytes);
+          } else if (kind === 'int32') {
+            const present = values.filter(value => value != null);
+            const bytes = new Uint8Array(present.length * 4), view = new DataView(bytes.buffer);
+            present.forEach((value,i) => view.setInt32(4*i,value,true));
             valueParts.push(bytes);
           } else if (kind === 'int64' || kind === 'double') {
             const present = values.filter(value => value != null), bytes = new Uint8Array(present.length * 8);
@@ -2185,8 +2823,8 @@ SOFTWARE.</pre>
           ]);
           return parquetJoined([pageHead,body]);
         }
-        function exportParquet(snapshot, modesByColumn, limit) {
-          const cols = snapshot.columns, kinds = cols.map(parquetColumnKind);
+        function exportParquet(snapshot, context, limit) {
+          const cols = snapshot.columns, kinds = cols.map((col,i)=>parquetColumnKind(col,i,snapshot));
           let bytesWritten = 0;
           const send = bytes => {
             bytesWritten += bytes.byteLength;
@@ -2203,8 +2841,9 @@ SOFTWARE.</pre>
             const columnValues = cols.map(() => []);
             for (let index = 0; index < count; index += 1) {
               const rowIndex = start + index;
+              const generated = generatedRow(snapshot,context,rowIndex);
               for (let c = 0; c < cols.length; c += 1) {
-                columnValues[c].push(specialValueFor(cols[c],rowIndex,snapshot.rowCount,modeAt(modesByColumn[c],rowIndex)));
+                columnValues[c].push(parquetValue(cols[c], kinds[c], generated, c, rowIndex));
               }
               if ((rowIndex + 1) % interval === 0) postProgress(rowIndex + 1, snapshot.rowCount);
             }
@@ -2228,7 +2867,7 @@ SOFTWARE.</pre>
           const schema = [[[4,'binary','schema'],[5,'i32',cols.length]]];
           for (let c = 0; c < cols.length; c += 1) {
             const fields = [[1,'i32',kinds[c].physical],[3,'i32',1],[4,'binary',cols[c].name]];
-            if (kinds[c].kind === 'string') fields.push([6,'i32',0]); // UTF8 converted_type
+            fields.push(...typeAnnotations(kinds[c]));
             schema.push(fields);
           }
           const footer = parquetCompact([
@@ -2242,10 +2881,10 @@ SOFTWARE.</pre>
         }
 
         function exportRows(snapshot, options) {
-          postProgress(0, snapshot.rowCount, 'prepare'); const modesByColumn = prepare(snapshot); const names = snapshot.columns.map(column => column.name); const formatName = options.format; const newline = options.newline;
+          postProgress(0, snapshot.rowCount, 'prepare'); const context = rowContext(snapshot); const names = snapshot.columns.map(column => column.name); const formatName = options.format; const newline = options.newline;
           const limit = Math.min(128 * 1024 * 1024, Number(options.maxBytes) || 128 * 1024 * 1024);
           const encoder = new TextEncoder(); let writtenBytes = 0;
-          if (formatName === 'parquet') { exportParquet(snapshot, modesByColumn, limit); return; }
+          if (formatName === 'parquet') { exportParquet(snapshot, context, limit); return; }
           const textEncoding = ['csv','tsv'].includes(formatName) ? options.encoding : 'utf8';
           const sendChunk = text => {
             const bytes = textEncoding === 'sjis' || textEncoding === 'utf16le' ? encodeTextBytes(text, textEncoding) : null;
@@ -2256,13 +2895,22 @@ SOFTWARE.</pre>
           };
           if (formatName === 'csv' || formatName === 'tsv') { const delimiter = formatName === 'csv' ? ',' : '\t'; sendChunk(names.map(name => delimitedCell(name, delimiter)).join(delimiter)); }
           else if (formatName === 'json') sendChunk('[');
+          else if (formatName === 'cases') sendChunk('row_number,column_name,category,case_code,value_json,reason');
           let buffer = ''; const interval = progressInterval(snapshot.rowCount); const flushThreshold = 512 * 1024;
           for (let rowIndex = 0; rowIndex < snapshot.rowCount; rowIndex += 1) {
-            const row = Object.create(null);
-            for (let columnIndex = 0; columnIndex < snapshot.columns.length; columnIndex += 1) {
-              const column = snapshot.columns[columnIndex]; row[column.name] = specialValueFor(column,rowIndex,snapshot.rowCount,modeAt(modesByColumn[columnIndex], rowIndex));
+            const generated = generatedRow(snapshot,context,rowIndex);
+            if (formatName === 'cases') {
+              for (let c = 0; c < names.length; c++) {
+                if (!generated.modes[c]) continue;
+                const category = modeNames[generated.modes[c]], code = generated.codes[c];
+                const reason = options.reasons?.[code] || options.reasons?.[category] || category;
+                buffer += '\r\n' + [rowIndex+1,names[c],category,code,JSON.stringify(generated.values[c]),reason].map(v=>delimitedCell(v,',')).join(',');
+              }
+            } else {
+              const row = Object.create(null);
+              names.forEach((name,c) => { row[name] = generated.values[c]; });
+              buffer += serializeRow(row,names,formatName,newline,rowIndex);
             }
-            buffer += serializeRow(row,names,formatName,newline,rowIndex);
             if (buffer.length >= flushThreshold) { sendChunk(buffer); buffer = ''; }
             if ((rowIndex + 1) % interval === 0 || rowIndex + 1 === snapshot.rowCount) postProgress(rowIndex + 1, snapshot.rowCount);
           }
@@ -2285,18 +2933,20 @@ SOFTWARE.</pre>
       }
       function createGeneratorWorker() {
         if (typeof Worker !== 'function' || typeof Blob !== 'function' || !URL?.createObjectURL) throw new Error('worker');
-        const source = `(${generatorWorkerMain.toString()})();`; const blob = new Blob([source], { type: 'text/javascript' }); const url = URL.createObjectURL(blob);
+        const source = workerSource(); const blob = new Blob([source], { type: 'text/javascript' }); const url = URL.createObjectURL(blob);
         const worker = new Worker(url); window.setTimeout(() => URL.revokeObjectURL(url), 0); return worker;
       }
       function generationSnapshot(seed = state.seed) {
         return {
           rowCount: Number(state.rowCount), seed: String(seed ?? ''),
-          columns: serializeColumns(true)
+          columns: serializeColumns(true),
+          ...(state.testPlan && {testPlan: JSON.parse(JSON.stringify(state.testPlan))})
         };
       }
 
       function setGenerationBusy(busy) {
         generationBusy = busy;
+        $('#caseFile').disabled = busy || exportBusy || !generatedRowCount;
         updateTemplateAction();
         updatePreviewCopyUI();
         $('#generateButton').disabled = busy || exportBusy;
@@ -2307,6 +2957,7 @@ SOFTWARE.</pre>
       function setExportBusy(busy) {
         if (busy) invalidatePreviewCopy();
         exportBusy = busy;
+        $('#caseFile').disabled = busy || generationBusy || !generatedRowCount;
         updateTemplateAction();
         updatePreviewCopyUI();
         $('#saveOutputButton').disabled = busy || generationBusy || !generatedRowCount;
@@ -2348,7 +2999,7 @@ SOFTWARE.</pre>
           const message = event.data || {};
           if (message.type === 'progress') { handleGenerationProgress(message); return; }
           if (message.type === 'error') {
-            worker.terminate(); generationWorker = null; setGenerationBusy(false); $('#generateProgress').hidden = true; setError(translate('workerUnavailable')); return;
+            worker.terminate(); generationWorker = null; setGenerationBusy(false); $('#generateProgress').hidden = true; setError(translate(['numeric-range','date-range'].includes(message.message) ? 'genRange' : 'workerUnavailable')); return;
           }
           if (message.type !== 'complete' || message.task !== 'preview') return;
           worker.terminate(); generationWorker = null;
@@ -2490,6 +3141,8 @@ SOFTWARE.</pre>
         return cleaned.replace(/(?:\.(?:csv|tsv|jsonl?|parquet))+$/i, '').slice(0,120).replace(/[. ]+$/g, '') || 'test-data';
       }
       function updateExportUI() {
+        renderParquet();
+        $('#caseFile').disabled = !generatedRowCount || exportBusy || generationBusy;
         updatePreviewCopyUI();
         const formatName = $('#exportFormat').value; const label = formatLabel(formatName); const count = new Intl.NumberFormat(language).format(generatedRowCount);
         $('#outputExtension').textContent = exportExtension(formatName); $('#encodingField').hidden = !['csv','tsv'].includes(formatName); $('#newlineField').hidden = formatName === 'parquet'; $('#saveOutputText').textContent = format('saveFormat', { format: label });
@@ -2501,13 +3154,14 @@ SOFTWARE.</pre>
         $('#exportProgress').hidden = false; $('#exportProgress').value = percent;
         $('#exportStatus').textContent = message.phase === 'prepare' ? format('exportPreparing', { format: formatLabel(formatName) }) : format('exportProgress', { format: formatLabel(formatName), done: new Intl.NumberFormat(language).format(done), total: new Intl.NumberFormat(language).format(total), percent });
       }
-      function saveGeneratedOutput() {
+      function saveGeneratedOutput(asCases = false) {
+        const report = asCases === true;
         if (!generatedRowCount || !generatedSnapshot || generationBusy || exportBusy) return;
         saveExportPrefs(); const base = sanitizeFilenameBase(outputFilename);
         if (base !== $('#outputNameInput').value.trim()) $('#outputNameInput').value = base;
         outputFilename = base; exportPrefs.filename = base; writeStorage(storageKeys.export, JSON.stringify(exportPrefs));
-        const formatName = $('#exportFormat').value; const newline = $('#newlineSelect').value === 'crlf' ? '\r\n' : '\n';
-        const outputEncoding = ['csv','tsv'].includes(formatName) ? $('#encodingSelect').value : 'utf8';
+        const formatName = report ? 'cases' : $('#exportFormat').value; const newline = $('#newlineSelect').value === 'crlf' ? '\r\n' : '\n';
+        const outputEncoding = report ? 'utf8bom' : ['csv','tsv'].includes(formatName) ? $('#encodingSelect').value : 'utf8';
         const bom = outputEncoding === 'utf8bom' ? '\ufeff' : outputEncoding === 'utf16le' ? new Uint8Array([0xff, 0xfe]) : null;
         exportParts = bom ? [bom] : []; let exportBytes = outputEncoding === 'utf8bom' ? 3 : outputEncoding === 'utf16le' ? 2 : 0; const encoder = new TextEncoder(); setExportBusy(true); $('#exportProgress').hidden = false; $('#exportProgress').value = 0; $('#exportStatus').textContent = format('exportPreparing', { format: formatLabel(formatName) });
         let worker;
@@ -2528,13 +3182,20 @@ SOFTWARE.</pre>
           if (message.type === 'progress') { handleExportProgress(message, formatName); return; }
           if (message.type === 'error') {
             worker.terminate(); exportWorker = null; exportParts = []; setExportBusy(false); $('#exportProgress').hidden = true;
+            if (message.message?.startsWith('parquet-type:')) {
+              const [,index,row,mode,code] = message.message.split(':');
+              updateExportUI();
+              $('#parquetRepair').dataset.index = index; $('#parquetRepair').dataset.code = code || '';
+              $('#dropInvalid').hidden = mode !== '3'; $('#parquetRepair').hidden = false;
+              $('#exportStatus').textContent = format('parquetError',{name:state.columns[index]?.name,row}); return;
+            }
             const key = message.message === 'export-too-large' ? 'exportTooLarge' : message.message === 'encoding-unrepresentable' ? 'encodingUnrepresentable' : 'exportFailed';
             updateExportUI(); $('#exportStatus').textContent = translate(key); AppToast.show({ message: translate(key) }); return;
           }
           if (message.type !== 'complete' || message.task !== 'export') return;
           worker.terminate(); exportWorker = null;
           try {
-            const blob = new Blob(exportParts, { type: exportMime(formatName, outputEncoding) }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); const filename = `${base}${exportExtension(formatName)}`;
+            const blob = new Blob(exportParts, { type: exportMime(report ? 'csv' : formatName, outputEncoding) }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); const filename = report ? `${base}-cases.csv` : `${base}${exportExtension(formatName)}`;
             link.href = url; link.download = filename; link.hidden = true; document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             AppToast.show({ message: format('savedFile', { format: formatLabel(formatName), name: filename }), tone: 'success' });
           } catch { AppToast.show({ message: translate('exportFailed') }); }
@@ -2543,12 +3204,16 @@ SOFTWARE.</pre>
         worker.onerror = () => {
           if (worker !== exportWorker) return; worker.terminate(); exportWorker = null; exportParts = []; setExportBusy(false); $('#exportProgress').hidden = true; AppToast.show({ message: translate('exportFailed') }); updateExportUI();
         };
-        worker.postMessage({ task: 'export', snapshot: generatedSnapshot, options: { format: formatName, newline, encoding: outputEncoding, maxBytes: EXPORT_MAX_BYTES }, generatorData: workerGeneratorData() });
+        const snapshot = {...generatedSnapshot, columns:generatedSnapshot.columns.map((c,i)=>({...c,parquetType:state.columns[i].parquetType}))};
+        const reasonCodes = [...snapshot.columns.flatMap(c=>rules.caseCodes(c)), 'missing','boundary','invalid','dependency.missing','dependency.invalid', ...snapshot.columns.map(c=>c.type+'.outside')];
+        const reasons = report ? Object.fromEntries(reasonCodes.map(code=>[code,caseLabel(code)])) : {};
+        worker.postMessage({ task: 'export', snapshot, options: { format: formatName, newline, encoding: outputEncoding, reasons, maxBytes: EXPORT_MAX_BYTES }, generatorData: workerGeneratorData() });
       }
 
       function schemaPayload() {
         return {
-          version: 1,
+          version: hasExtensions() ? 2 : 1,
+          ...(state.testPlan && {testPlan: JSON.parse(JSON.stringify(state.testPlan))}),
           app: 'test-data-generator',
           generator: 'xmur3-mulberry32-v1',
           rows: Number(state.rowCount),
@@ -2567,15 +3232,39 @@ SOFTWARE.</pre>
       }
       function parseSchemaFile(text) {
         const parsed = JSON.parse(text);
-        if (!parsed || parsed.version !== 1 || parsed.app !== 'test-data-generator' || parsed.generator !== 'xmur3-mulberry32-v1' || !Array.isArray(parsed.columns)) throw new Error('schema');
+        if (!parsed || ![1,2].includes(parsed.version) || parsed.app !== 'test-data-generator' || parsed.generator !== 'xmur3-mulberry32-v1' || !Array.isArray(parsed.columns)) throw new Error('schema');
         const rows = Number(parsed.rows); if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) throw new Error('rows');
         if (typeof parsed.seed !== 'string' || parsed.seed.length > 128) throw new Error('seed');
         if (parsed.columns.length < 1 || parsed.columns.length > 200) throw new Error('columns');
+        const keys = new Set();
         const columns = parsed.columns.map(raw => {
           if (!raw || typeof raw.name !== 'string' || !raw.name.trim() || raw.name.length > 80 || !supportedTypes.includes(raw.type) || !raw.settings || typeof raw.settings !== 'object' || Array.isArray(raw.settings)) throw new Error('column');
-          const column = newColumn(raw.type, raw.name); column.settings = { ...column.settings, ...raw.settings }; column.test = normalizeTestSettings(column.type, raw.test); return column;
+          const column = newColumn(raw.type, raw.name);
+          column.settings = { ...column.settings, ...raw.settings }; column.test = normalizeTestSettings(column.type, raw.test);
+          if (parsed.version === 2) {
+            if (raw.settings.mode !== undefined && (raw.type !== 'datetime' || !['random','sequence'].includes(raw.settings.mode))) throw Error('mode');
+            if (raw.settings.clock !== undefined && !['local','utc'].includes(raw.settings.clock)) throw Error('clock');
+            if (typeof raw.id !== 'string' || !/^[A-Za-z][\w-]{0,63}$/.test(raw.id) || keys.has(raw.id)) throw Error('id');
+            keys.add(raw.id); column.key = raw.id;
+            if (/^c\d{1,9}$/.test(raw.id)) nextColumnId = Math.max(nextColumnId,Number(raw.id.slice(1))+1);
+            if (raw.type === 'datetime' && raw.settings.mode === 'sequence' && raw.parquetType?.startsWith?.('timestamp_') &&
+                raw.parquetType !== 'timestamp_' + raw.settings.clock + '_ms') throw Error('clock');
+            if (raw.relation !== undefined) {
+              if (!raw.relation || typeof raw.relation !== 'object') throw Error('relation');
+              column.relation = {...raw.relation};
+            }
+            if (raw.parquetType !== undefined) {
+              if (!rules.parquetTypes(column).includes(raw.parquetType)) throw Error('parquetType');
+              column.parquetType = raw.parquetType;
+            }
+          } else if (raw.settings.mode === 'sequence' || raw.relation || raw.parquetType) throw Error('version');
+          return column;
         });
         const candidate = { rowCount: rows, seed: parsed.seed, columns: restoreKanaSources(columns, true) };
+        if (parsed.version === 2 && parsed.testPlan !== undefined) {
+          if (!parsed.testPlan || typeof parsed.testPlan !== 'object') throw Error('testPlan');
+          candidate.testPlan = parsed.testPlan;
+        }
         if (validate(candidate)) throw new Error('validation');
         return candidate;
       }
@@ -2610,6 +3299,181 @@ SOFTWARE.</pre>
         updateExportUI();
       }
 
+      // Parse complete RFC-style records across quoted line breaks. Only the bounded sample is retained.
+      function sampleCsv(text, truncated = false) {
+        const records = [];
+        let row = [], cell = '', quoted = false, closed = false, touched = false;
+        function finishCell() {
+          row.push(cell); cell = ''; closed = false;
+          if (row.length > 200) throw Error(translate('csvInvalid'));
+        }
+        function finishRow() {
+          finishCell();
+          if (records.length && records[0].length !== row.length) throw Error(format('csvShape',{row:records.length}));
+          records.push(row); row = []; touched = false;
+        }
+        const input = text.replace(/^\uFEFF/,'');
+        for (let i=0; i<input.length && records.length < 101; i++) {
+          const ch = input[i];
+          if (quoted) {
+            if (ch !== '"') cell += ch;
+            else if (input[i+1] === '"') { cell += '"'; i++; }
+            else { quoted = false; closed = true; }
+          } else if (ch === ',') { finishCell(); touched = true; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && input[i+1] === '\n') i++;
+            finishRow();
+          } else if (ch === '"' && !cell && !closed) { quoted = true; touched = true; }
+          else {
+            if (closed || ch === '"') throw Error(translate('csvInvalid'));
+            cell += ch; touched = true;
+          }
+        }
+        if (records.length < 101 && !truncated) {
+          if (quoted) throw Error(translate('csvInvalid'));
+          if (touched || row.length || cell || closed) finishRow();
+        }
+        if (!records.length || input.includes('\0')) throw Error(translate('csvInvalid'));
+        return records;
+      }
+      function inferCsvType(name, values) {
+        const items = values.filter(v=>v !== '');
+        if (!items.length) {
+          if (/e[-_]?mail|メール/i.test(name)) return 'email';
+          if (/_at$|日時/.test(name)) return 'datetime';
+          if (/_date$|日付/.test(name)) return 'date';
+          return 'string';
+        }
+        if (items.some(v=>/^[-+]?0\d/.test(v) || (/^-?\d+$/.test(v) && !Number.isSafeInteger(Number(v))))) return 'string';
+        if (items.every(v=>/^-?(0|[1-9]\d*)$/.test(v))) return 'integer';
+        if (items.every(v=>/^-?(0|[1-9]\d*)(\.\d+)?$/.test(v) && Number.isFinite(Number(v)))) return 'decimal';
+        if (items.every(v=>/^(true|false)$/i.test(v))) return 'boolean';
+        if (items.every(v=>Number.isFinite(parseDateOnly(v)))) return 'date';
+        if (items.every(v=>Number.isFinite(rules.parseClock(v)))) return 'datetime';
+        if (items.every(v=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))) return 'email';
+        return 'string';
+      }
+      let csvRevision = 0, csvDraft = null;
+      function clearCsvDraft() {
+        csvRevision++; csvDraft = null; $('#csvColumns').replaceChildren();
+        $('#csvUse').disabled = true; $('#csvStatus').textContent = '';
+      }
+      function closeCsv() {
+        clearCsvDraft(); $('#csvInput').value = ''; $('#csvFile').value = '';
+        if ($('#csvDialog').open) $('#csvDialog').close();
+      }
+      async function inspectCsv() {
+        clearCsvDraft();
+        const revision = csvRevision;
+        try {
+          const file = $('#csvFile').files?.[0], limit = 1024*1024;
+          let text, truncated;
+          if (file) {
+            truncated = file.size > limit;
+            const bytes = await file.slice(0,limit).arrayBuffer();
+            text = new TextDecoder($('#csvEncoding').value,{fatal:true}).decode(bytes,{stream:truncated});
+          } else {
+            const input = $('#csvInput').value;
+            const bytes = new TextEncoder().encode(input.slice(0,limit));
+            truncated = bytes.length > limit || input.length > limit;
+            text = new TextDecoder().decode(bytes.subarray(0,limit),{stream:truncated});
+          }
+          if (revision !== csvRevision) return;
+          const [headers,...rows] = sampleCsv(text,truncated);
+          csvDraft = headers.map((name,i)=>{
+            const values = rows.map(row=>row[i]);
+            return {name,type:inferCsvType(name,values),sample:values[0] || ''};
+          });
+          $('#csvColumns').innerHTML = csvDraft.map((c,i)=>
+            `<div class="workflow-line" data-csv-col="${i}">${fieldInput(translate('columnName'),'data-csv="name"',c.name,'text','maxlength="80"')}<label class="compact-field">${translate('dataType')}<select data-csv="type">${typeOptions(c.type)}</select></label><small class="workflow-example">${escapeHtml(translate('csvSample'))} · ${escapeHtml(c.sample.slice(0,128))}</small></div>`).join('');
+          $('#csvStatus').textContent = format('csvSummary',{n:headers.length,rows:rows.length}); $('#csvUse').disabled = false;
+        } catch (err) {
+          if (revision === csvRevision) $('#csvStatus').textContent = err instanceof TypeError ? translate('csvInvalid') : err.message;
+        }
+      }
+      async function applyCsv() {
+        if (!csvDraft) return;
+        const names = csvDraft.map(c=>c.name.trim());
+        if (names.some(n=>!n || n.length>80) || new Set(names).size !== names.length) { $('#csvStatus').textContent = translate('csvNames'); return; }
+        const revision = csvRevision;
+        const ok = !state.columns.length || await AppConfirm.ask({title:translate('csvFrom'),message:format('csvReplace',{
+          cols:state.columns.length,cases:state.testPlan?.cases.length || 0,rules:state.columns.filter(c=>c.relation).length
+        }),confirmLabel:translate('csvUse'),cancelLabel:translate('cancel')});
+        if (!ok || revision !== csvRevision) return;
+        const columns = csvDraft.map((c,i)=>newColumn(c.type,names[i]));
+        closeCsv(); delete state.testPlan; state.columns = columns; appliedTemplate = null; lastGeneratedSeed = '';
+        invalidateAfterChange(); renderColumns(); updatePresetUI(); clearGenerated();
+        $('#generateStatus').textContent = translate('readyToGenerate');
+      }
+      $('#openCsvImport').addEventListener('click',()=>{ clearCsvDraft(); $('#csvDialog').showModal(); $('#csvInput').focus(); });
+      $('#closeCsv').addEventListener('click',closeCsv);
+      $('#csvDialog').addEventListener('cancel',e=>{ e.preventDefault(); closeCsv(); });
+      $('#csvInput').addEventListener('input',()=>{ $('#csvFile').value = ''; clearCsvDraft(); });
+      $('#csvFile').addEventListener('change',()=>{ $('#csvInput').value = ''; clearCsvDraft(); });
+      $('#csvEncoding').addEventListener('change',clearCsvDraft);
+      $('#csvInspect').addEventListener('click',inspectCsv);
+      $('#csvUse').addEventListener('click',applyCsv);
+      function changeCsvColumn(e) {
+        const field = e.target.dataset.csv;
+        if (field && csvDraft) csvDraft[+e.target.closest('[data-csv-col]').dataset.csvCol][field] = e.target.value;
+      }
+      $('#csvColumns').addEventListener('input',changeCsvColumn);
+      $('#csvColumns').addEventListener('change',changeCsvColumn);
+      $('#caseMode').addEventListener('change',e=>{
+        state.testPlan = {mode:e.target.value,cases:state.testPlan?.cases || []};
+        if (state.testPlan.mode === 'mix' && !state.testPlan.cases.length) delete state.testPlan;
+        invalidateAfterChange(); renderColumns();
+      });
+      $('#addCase').addEventListener('click',()=>{
+        if (!state.testPlan || !state.columns.length) return;
+        state.testPlan.cases.push({columnId:columnKey(state.columns[0]),code:'missing',count:1});
+        invalidateAfterChange(); renderCases();
+      });
+      $('#caseRows').addEventListener('input',e=>{
+        if (e.target.dataset.case !== 'count') return;
+        const entry = state.testPlan.cases[Number(e.target.closest('[data-entry]').dataset.entry)];
+        entry.count = e.target.value; invalidateAfterChange(); updateCaseTotals();
+      });
+      $('#caseRows').addEventListener('change',e=>{
+        if (e.target.dataset.case === 'count') return;
+        if (!e.target.dataset.case) return;
+        const entry = state.testPlan.cases[Number(e.target.closest('[data-entry]').dataset.entry)];
+        entry[e.target.dataset.case] = e.target.value;
+        if (e.target.dataset.case === 'columnId') entry.code = 'missing';
+        invalidateAfterChange(); renderCases();
+      });
+      $('#caseRows').addEventListener('click',e=>{
+        const target = e.target.closest('[data-remove]');
+        if (!target) return;
+        state.testPlan.cases.splice(Number(target.dataset.remove),1); invalidateAfterChange(); renderCases();
+      });
+      $('#caseFile').addEventListener('click',()=>saveGeneratedOutput(true));
+      $('#parquetFields').addEventListener('change',e=>{
+        if (e.target.dataset.parquet === undefined) return;
+        const col = state.columns[Number(e.target.dataset.parquet)];
+        const type = e.target.value;
+        cancelExport(true);
+        if (type === 'auto') delete col.parquetType; else col.parquetType = type;
+        if (col.settings.mode === 'sequence' && type.startsWith('timestamp_')) {
+          const clock = type === 'timestamp_utc_ms' ? 'utc' : 'local';
+          if (col.settings.clock !== clock) {
+            col.settings.clock = clock; invalidateAfterChange(); renderColumns();
+          }
+        }
+        $('#parquetRepair').hidden = true; saveSettings(); updateExportUI();
+      });
+      $('#asString').addEventListener('click',()=>{
+        const c = state.columns[Number($('#parquetRepair').dataset.index)];
+        if (!c) return;
+        c.parquetType = 'string'; $('#parquetRepair').hidden = true; saveSettings(); renderParquet(); saveGeneratedOutput();
+      });
+      $('#dropInvalid').addEventListener('click',()=>{
+        const c = state.columns[Number($('#parquetRepair').dataset.index)];
+        if (!c) return;
+        if (state.testPlan?.mode === 'cases') state.testPlan.cases = state.testPlan.cases.filter(e=>e.columnId !== columnKey(c) || e.code !== $('#parquetRepair').dataset.code);
+        else c.test.invalid = 0;
+        invalidateAfterChange(); renderColumns(); updatePresetUI(); generate();
+      });
       $('#languageButton').addEventListener('click', () => { language = language === 'ja' ? 'en' : 'ja'; writeStorage(storageKeys.language, language); applyLanguage(); });
       const helpDialog = $('#helpDialog');
       let helpPageState = null;
@@ -2642,7 +3506,7 @@ SOFTWARE.</pre>
       helpDialog.addEventListener('cancel', event => { event.preventDefault(); closeHelp(); });
       helpDialog.addEventListener('close', restoreHelpPage);
       helpDialog.addEventListener('click', event => {if(event.target!==helpDialog)return; const rect = helpDialog.getBoundingClientRect(); const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom; if (outside) closeHelp(); });
-      $('#rowCount').addEventListener('input', event => { state.rowCount = Number(event.target.value); invalidateAfterChange(); });
+      $('#rowCount').addEventListener('input', event => { state.rowCount = Number(event.target.value); invalidateAfterChange(); updateTimeHints(); updateCaseTotals(); });
       $('#seedInput').addEventListener('input', event => { state.seed = event.target.value; invalidateAfterChange('seedChanged'); });
       $('#randomSeedButton').addEventListener('click', () => { const seed = createAutomaticSeed(); state.seed = seed; $('#seedInput').value = seed; invalidateAfterChange('seedChanged'); $('#seedHelp').textContent = translate('seedHelp'); });
       $('#regenerateButton').addEventListener('click', () => { if (!lastGeneratedSeed) return; state.seed = lastGeneratedSeed; $('#seedInput').value = lastGeneratedSeed; generate(); });

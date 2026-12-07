@@ -42,6 +42,8 @@ Applications created from this template may parse untrusted local files. Impleme
 - Make destructive transformations reversible where practical.
 - Never upload a selected file unless the product explicitly requires it and the user is clearly informed.
 
+CSV schema import samples at most 1 MiB and 100 data records locally. The review displays sample values as text. Only the confirmed column schema is stored. Input sample values are discarded on cancellation or completion. Settings v2 references are checked for missing or cyclic dependencies before generation.
+
 ## Dependency review
 
 Before adding or upgrading a package:

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### v1.3.0
+
+- Generate fixed-interval date/time columns with millisecond resolution, local or UTC semantics and explicit input offsets.
+- Choose nullable Parquet column types, including DATE and local/UTC TIMESTAMP, with row-specific feedback for unrepresentable values.
+- Place exact missing, boundary, invalid and relationship cases on designated trailing rows. Download the complete case list separately as CSV.
+- Create editable column settings from a local CSV or pasted sample, and derive end times and order subtotals from source columns.
+- Read v1 settings, export portable v2 settings for the new features and preserve legacy seeded output.
+
 ### v1.2.0
 
 - Match Planner Refill Maker’s app information and footer: remove the header version, show version/license/UTC build date with the full MIT license in Help, and add footer version and repository link.

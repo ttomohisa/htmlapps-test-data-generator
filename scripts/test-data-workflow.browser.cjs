@@ -86,8 +86,67 @@ async function exercise(browser, target, language, viewport) {
   }
 }
 
+async function typedOrders(browser, target, locale, viewport) {
+  const context = await browser.newContext({locale,viewport,timezoneId:locale === 'ja'?'Asia/Tokyo':'UTC',reducedMotion:'reduce'});
+  try {
+    const page = await context.newPage(), errors = [], requests = [];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('request',r=>{if (/^https?:/.test(r.url())) requests.push(r.url());});
+    await page.goto(pathToFileURL(path.resolve(__dirname,'..',target)).href);
+    await page.locator('#openCsvImport').click();
+    const csv = 'code,quantity,price,subtotal,event_at,end_at\r\n00123,3,0.10,0.30,2026-12-08T23:59:30,2026-12-09T00:00:00';
+    await page.locator('#csvInput').fill(csv); await page.locator('#csvInspect').click();
+    const imported = page.locator('#csvColumns [data-csv="type"]');
+    assert.equal(await imported.nth(0).inputValue(),'string');
+    assert.equal(await imported.nth(1).inputValue(),'integer');
+    await page.locator('#csvUse').click(); await page.locator('#appConfirmOk').click();
+    const cols = page.locator('#columnList .column-row');
+    await page.locator('#rowCount').fill('100');
+    await page.locator('#seedInput').fill('orders');
+    const start = cols.nth(4), end = cols.nth(5), subtotal = cols.nth(3);
+    await start.locator('[data-setting="mode"]').selectOption('sequence');
+    await start.locator('[data-setting="start"]').fill('2026-12-08T23:59:30');
+    await start.locator('[data-setting="step"]').fill('30');
+    await subtotal.locator('details summary').click();
+    await subtotal.locator('[data-relation="kind"]').selectOption('subtotal');
+    await subtotal.locator('[data-relation="quantityId"]').selectOption({label:'quantity'});
+    await subtotal.locator('[data-relation="unitPriceId"]').selectOption({label:'price'});
+    await end.locator('details summary').click();
+    await end.locator('[data-relation="kind"]').selectOption('endAfterStart');
+    await end.locator('[data-relation="sourceId"]').selectOption({label:'event_at'});
+    await page.locator('#caseMode').selectOption('cases'); await page.locator('#addCase').click();
+    await page.locator('[data-case="columnId"]').selectOption({label:'subtotal'});
+    await page.locator('[data-case="code"]').selectOption('relation.subtotal_mismatch');
+    await generate(page);
+    const json = await downloadJson(page);
+    assert.equal(json.length,100);
+    assert.equal(json[1].event_at,'2026-12-09T00:00:00.000');
+    for (const [i,row] of json.entries()) {
+      assert.equal(Math.round(row.subtotal*100),Math.round(row.price*100)*row.quantity+(i===99?1:0));
+      assert.ok(row.end_at >= row.event_at);
+    }
+    let pending = page.waitForEvent('download'); await page.locator('#caseFile').click();
+    const report = await fs.readFile(await (await pending).path(),'utf8');
+    assert.match(report,/\r\n100,subtotal,invalid,relation.subtotal_mismatch,/);
+    await page.locator('#exportFormat').selectOption('parquet');
+    await page.locator('#parquetPanel summary').click();
+    assert.equal(await page.locator('[data-parquet="4"]').inputValue(),'timestamp_local_ms');
+    await page.locator('[data-parquet="5"]').selectOption('timestamp_local_ms');
+    pending = page.waitForEvent('download'); await page.locator('#saveOutputButton').click();
+    const bytes = await fs.readFile(await (await pending).path());
+    assert.equal(bytes.toString('ascii',0,4),'PAR1');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
+    await page.reload(); await generate(page);
+    assert.deepEqual(await downloadJson(page),json);
+    assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
+    console.log('PASS',target,locale,viewport.width+'px','CSV import → time sequence → two relationships → specified case → JSON, Parquet and case CSV → reload');
+  } finally { await context.close(); }
+}
+
 (async () => {
   const browser = await chromium.launch();
+  await typedOrders(browser,'dist/index.html','ja',{width:390,height:844});
+  await typedOrders(browser,'dist/index.self-extract.html','en',{width:1360,height:900});
   try {
     await exercise(browser, 'dist/index.html', 'ja', { width: 360, height: 800 });
     await exercise(browser, 'dist/index.self-extract.html', 'en', { width: 1360, height: 900 });

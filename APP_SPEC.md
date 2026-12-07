@@ -4,9 +4,19 @@
 
 - **Name:** Test Data Generator / テストデータ生成
 - **Repository:** `ttomohisa/htmlapps-test-data-generator`
-- **Current version:** `1.2.0`
+- **Current version:** `1.3.0`
 - **Purpose:** Generate reproducible test data locally in the browser, including normal, missing, boundary, and invalid values.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
+
+## v1.3.0 generation and export contract
+
+- The app reads settings v1 and v2. Legacy-only settings use v1. Extended settings store stable column IDs, optional `parquetType`, `relation`, date/time sequence settings and a `testPlan` with mode and ordered cases. Old seeded data retains its five file representations. Configuration replacement is validated before it reaches the editor.
+- Date/time sequences use the zero-based row index, start and a nonzero signed integer interval. Local wall times retain their time fields. UTC instants subtract the explicit input offset (±840 minutes). Days are 24 hours. Supported input years are 0001–9999. The final timestamp is validated before generation, including when individual rows receive test overrides.
+- Nullable Parquet supports explicit INT32, INT64, DOUBLE, BOOLEAN, STRING, DATE and millisecond TIMESTAMP. DATE uses signed days from the epoch. TIMESTAMP stores signed INT64 milliseconds, including the local/UTC logical flag. Automatic inference follows legacy behavior for existing settings. A nonrepresentable value aborts only that export with its row and column.
+- Exact-case mode assigns disjoint trailing rows in list order. Baseline cells are generated in dependency order; applying one case changes only its target cell. Percentage mode retains the old allocation. Reports include every matching cell in data row and displayed column order, with columns `row_number,column_name,category,case_code,value_json,reason`. Report downloads are named `<base>-cases.csv` and use UTF-8 BOM and CRLF. Zero cases produces the header only.
+- In percentage mode, an unavailable source causes a derived null unless the derived cell has its own test override. The two supported relations are start plus bounded nonnegative delay, and quantity times unit price with decimal half-away-from-zero rounding. Circular, missing or incompatible references prevent generation.
+- CSV header/sample import reads bounded local data, including BOMs, quoted commas, quoted line breaks and escaped quotes. The first 100 complete data records within 1 MiB drive type suggestions. UTF-8, Windows-31J and UTF-16 LE inputs are supported. Leading-zero identifiers stay text. The user confirms column replacement after reviewing names and types. Sample contents never enter settings storage.
+- Regression coverage includes the original v1.2.0 byte hashes for data covering all 23 types, a midnight crossing, pre-epoch milliseconds, exact-case export and schema reload, monetary rounding, and independent decoding of Parquet logical metadata.
 
 ## 2. v1.0.0 scope
 
@@ -120,7 +130,7 @@ v1.0.0 does not introduce a new schema-file field for templates: after a templat
 
 ## 11. Acceptance criteria
 
-- `app.config.json` and visible build information report `1.2.0`.
+- `app.config.json` and visible build information report `1.3.0`.
 - Header language switching shows the target language as `EN` in Japanese and `JA` in English, with localized aria-label/title (`英語に切り替え` / `Switch to Japanese`). The header has no version badge; the footer version matches `app.config.json`; privacy remains `完全ローカル処理` / `Fully local processing`.
 - Seed placeholder remains `42`.
 - All 23 data types generate successfully in one schema.
