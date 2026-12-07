@@ -16,6 +16,8 @@
 - Exact-case mode assigns disjoint trailing rows in list order. Baseline cells are generated in dependency order; applying one case changes only its target cell. Percentage mode retains the old allocation. Reports include every matching cell in data row and displayed column order, with columns `row_number,column_name,category,case_code,value_json,reason`. Report downloads are named `<base>-cases.csv` and use UTF-8 BOM and CRLF. Zero cases produces the header only.
 - In percentage mode, an unavailable source causes a derived null unless the derived cell has its own test override. The two supported relations are start plus bounded nonnegative delay, and quantity times unit price with decimal half-away-from-zero rounding. Circular, missing or incompatible references prevent generation.
 - CSV header/sample import reads bounded local data, including BOMs, quoted commas, quoted line breaks and escaped quotes. The first 100 complete data records within 1 MiB drive type suggestions. UTF-8, Windows-31J and UTF-16 LE inputs are supported. Leading-zero identifiers stay text. The user confirms column replacement after reviewing names and types. Sample contents never enter settings storage.
+- Derived end times inherit their source clock through chains and across a settings-file round trip. A zero-delay end time agrees with the displayed start and its typed Parquet value, including negative epoch values. Legacy random date/times displayed with a space have second precision.
+- Switching between percentage and exact-case modes validates counts or rates for the active mode. A column type or relationship change removes its unsupported cases with feedback. A stale settings-file read cannot supersede a later selection or edit.
 - Regression coverage includes the original v1.2.0 byte hashes for data covering all 23 types, a midnight crossing, pre-epoch milliseconds, exact-case export and schema reload, monetary rounding, and independent decoding of Parquet logical metadata.
 
 ## 2. v1.0.0 scope
@@ -104,7 +106,7 @@ Boundary percentage is automatically 0 for types without a meaningful boundary d
 
 ## 8. Settings-file compatibility
 
-The settings file remains `version: 1` with `generator: "xmur3-mulberry32-v1"`.
+The generator identifier is `xmur3-mulberry32-v1` in both settings versions. Basic schemas use `version: 1`. The v1.3.0 extensions described above use `version: 2`. Both readers accept a settings file of up to 1 MiB.
 
 v1.0.0 does not introduce a new schema-file field for templates: after a template is applied, the resulting ordinary column settings are saved. This keeps the file self-contained and compatible with the v0.6.0 reader behavior.
 
@@ -201,7 +203,7 @@ The following remain future candidates rather than v1.0.0 requirements:
 - Decimal columns must contain at least one value expressible with the chosen decimal places inside the selected inclusive interval. Binary floating-point rounding of exact decimal endpoints must not accidentally exclude them.
 - Date-only and local date/time inputs must represent real calendar dates; imported settings containing impossible calendar dates or unsupported choice values are rejected instead of silently normalized.
 - Money steps include grid-aligned upper endpoints despite floating-point division rounding (for example, 0 through 0.3 by 0.1). Values and steps with more than 12 decimal places are rejected rather than silently rounded by the export formatter.
-- A single generated file is limited to 128 MiB UTF-8, checked in the Worker before posting and checked again when assembling chunks in the page. Exceeding the limit terminates export, clears incomplete chunks, and shows a localized message; generation, settings and preview remain available. This limit does not affect the separate 1 MiB preview-copy cap.
+- A single generated file is limited to 128 MiB in its selected encoding or binary format, checked in the Worker before posting and checked again when assembling chunks in the page. Exceeding the limit terminates export, clears incomplete chunks, and shows a localized message; generation, settings and preview remain available. This limit does not affect the separate 1 MiB preview-copy cap.
 - Medium-width desktop layouts switch to the existing two-column editor at 1180 px, preventing the five-column editor from overflowing around 1024 px. New-column suggestions avoid collisions with existing names.
 - Every release variant must pass the numeric, date, imported-settings and export-size regression suite. Chromium checks include 1024 px and 1180 px editor widths in Japanese and English.
 

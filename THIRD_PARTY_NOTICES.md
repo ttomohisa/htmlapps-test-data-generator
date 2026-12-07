@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-The default generated starter application contains no bundled third-party library code.
+The distributed Test Data Generator HTML files contain no bundled third-party library code. Playwright and hyparquet are development tools used for browser and Parquet verification.
 
 Browser APIs and system fonts are used directly. The GitHub Actions workflows reference their respective GitHub-maintained actions under the terms published by those projects.
 

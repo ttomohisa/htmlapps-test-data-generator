@@ -129,6 +129,27 @@ const { createApp } = require('./test-data-harness.cjs');
   assert.equal(typeof typedRows[0].flag,'boolean');
   console.log('PASS explicit DATE, local/UTC TIMESTAMP(MILLIS), negative epoch, nullable INT32 and BOOLEAN with independent reader');
 
+  typed.run(`
+    state.columns = [newColumn('datetime','shown'),newColumn('datetime','end')];
+    delete state.testPlan;
+    const [start,end] = state.columns;
+    Object.assign(start.settings,{start:'1969-12-31T23:59',end:'1970-01-01T00:00',format:'space'});
+    start.parquetType = end.parquetType = 'timestamp_utc_ms';
+    end.relation = {kind:'endAfterStart',sourceId:columnKey(start),min:0,max:0,unit:'millisecond'};
+    renderColumns();
+  `);
+  typed.el('generateButton').click(); typed.complete();
+  const shown = JSON.parse(typed.run('JSON.stringify(generatedPreviewRows)'));
+  typed.el('saveOutputButton').click();
+  assert.equal(typed.complete().at(-1).type,'complete');
+  const reread = await parquetReadObjects({file:await typed.downloads.at(-1).blob.arrayBuffer()});
+  shown.forEach((row,i)=>{
+    const ms = Date.parse(row.shown.replace(' ','T')+'Z');
+    assert.equal(reread[i].shown.getTime(),ms);
+    assert.equal(reread[i].end.getTime(),ms);
+  });
+  console.log('PASS formatted pre-epoch timestamps match preview, typed Parquet and zero-delay end times');
+
   // Deliberately malformed values must not be silently coerced or dropped.
   const mixed = createApp(file, { language: 'ja' });
   mixed.input(mixed.el('rowCount'), '33');

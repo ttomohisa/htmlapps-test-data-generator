@@ -68,6 +68,66 @@ async function check() {
   app.el('asString').click(); assert.equal(app.complete().at(-1).type,'complete');
   assert.equal(app.run("state.columns[0].parquetType"),'string');
 
+  // A wide step can exceed double precision even though every generated value is safe.
+  const wide = {id:'wide',name:'n',type:'sequence',settings:{start:-9007199254740991,step:5000000000000001}};
+  const expected = [-9007199254740991,-4007199254740990,992800745259011,5992800745259012];
+  setup({rows:4,columns:[wide]});
+  assert.deepEqual(generate().map(r=>r.n),expected);
+  assert.deepEqual(JSON.parse(await (await save('json')).text()).map(r=>r.n),expected);
+  setup({rows:4,columns:[wide],testPlan:{mode:'cases',cases:[{columnId:'wide',code:'sequence.at_max',count:1}]}});
+  assert.equal(generate().at(-1).n,expected.at(-1));
+
+  function field(index, selector, value) {
+    const input = app.el('columnList').children[index].querySelector(selector);
+    assert.ok(input,selector);
+    input.value = value; input.dispatch('change');
+  }
+  setup({columns:[{...time,id:'start'}, {...time,id:'middle',name:'middle'}, {...time,id:'finish',name:'finish'}]});
+  for (const [index,source] of [[2,'middle'],[1,'start']]) {
+    field(index,'[data-relation="kind"]','endAfterStart');
+    field(index,'[data-relation="sourceId"]',source);
+  }
+  field(0,'[data-setting="clock"]','utc');
+  assert.deepEqual(JSON.parse(app.run('JSON.stringify(parseSchemaFile(JSON.stringify(schemaPayload())).columns.map(c=>[c.settings.clock,c.parquetType]))')),
+    Array.from({length:3},()=>['utc','timestamp_utc_ms']));
+  assert.ok(generate()[0].finish.endsWith('Z'));
+  assert.equal(app.run('loadSettings().columns[2].settings.clock'),'utc');
+
+  setup({columns:[email],testPlan:{mode:'cases',cases:[{columnId:'email',code:'email.invalid_format',count:1},{columnId:'email',code:'missing',count:1}]}});
+  field(0,'[data-role="type"]','integer');
+  assert.deepEqual(JSON.parse(app.run('JSON.stringify(state.testPlan.cases.map(c=>c.code))')),['missing']);
+  const caseMode = app.el('caseMode');
+  caseMode.value='mix'; caseMode.dispatch('change');
+  assert.equal(typeof generate()[0].email,'number');
+  field(0,'[data-test-setting="invalid"]','65');
+  field(0,'[data-test-setting="missing"]','65');
+  caseMode.value='cases'; caseMode.dispatch('change');
+  assert.equal(generate().at(-1).email,null);
+  assert.equal(app.run('loadSettings().testPlan.mode'),'cases');
+  app.input(app.el('caseRows').querySelector('[data-case="count"]'),'');
+  caseMode.value='mix'; caseMode.dispatch('change');
+  field(0,'[data-test-setting="invalid"]','0'); field(0,'[data-test-setting="missing"]','0');
+  generate();
+  assert.equal(app.run("loadSettings().testPlan.cases[0].count"),'');
+
+  setup({columns:[{id:'start',name:'start',type:'datetime',settings:{format:'space',start:'1969-12-31T23:59',end:'1970-01-01T00:00'}},
+    {id:'end',name:'end',type:'datetime',settings:{},relation:{kind:'endAfterStart',sourceId:'start',min:0,max:0,unit:'millisecond'}}]});
+  for (const r of generate()) assert.equal(r.end,r.start.replace(' ','T')+'.000Z');
+
+  // A settings file can finish reading after another selection or an editor change.
+  const payload = app.run('JSON.stringify(schemaPayload())');
+  let finishFirst;
+  const first = app.run('loadSchemaFile')({size:10,text:()=>new Promise(resolve=>{finishFirst=resolve;})});
+  const later = app.run('loadSchemaFile')({size:10,text:async()=>payload});
+  await app.settle(); app.el('appConfirmOk').click(); await later;
+  finishFirst(payload); await first;
+  assert.equal(app.el('appConfirmDialog').open,false);
+  let finishOld;
+  const stale = app.run('loadSchemaFile')({size:10,text:()=>new Promise(resolve=>{finishOld=resolve;})});
+  app.input(app.el('seedInput'),'new seed'); finishOld(payload); await stale;
+  assert.equal(app.el('appConfirmDialog').open,false);
+  assert.equal(app.el('seedInput').value,'new seed');
+
   const input = '\uFEFFcode,"label,ja",when\r\n00123,"two\r\nlines",2024-02-29\r\n00345,"A ""quote""",2024-03-01';
   const samples = JSON.parse(app.run(`JSON.stringify(sampleCsv(${JSON.stringify(input)}))`));
   assert.deepEqual(samples[0],['code','label,ja','when']);

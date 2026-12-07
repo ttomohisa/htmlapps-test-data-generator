@@ -138,6 +138,22 @@ async function typedOrders(browser, target, locale, viewport) {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
     await page.reload(); await generate(page);
     assert.deepEqual(await downloadJson(page),json);
+    // A source clock change must reach linked columns and survive a page reload.
+    await start.locator('[data-setting="clock"]').selectOption('utc');
+    await start.locator('[data-setting="offsetMinutes"]').fill('540');
+    await page.locator('#exportFormat').selectOption('parquet');
+    await page.locator('#parquetPanel summary').click();
+    const endType = page.locator('[data-parquet="5"]');
+    assert.equal(await endType.inputValue(),'timestamp_utc_ms');
+    assert.equal(await endType.locator('option[value="timestamp_local_ms"]').count(),0);
+    await page.locator('[data-parquet="5"]').focus();
+    await endType.selectOption('string');
+    assert.equal(await endType.evaluate(el=>el === document.activeElement),true);
+    await endType.selectOption('timestamp_utc_ms');
+    await page.reload(); await generate(page);
+    const utc = await downloadJson(page);
+    assert.equal(utc[0].event_at,'2026-12-08T14:59:30.000Z');
+    assert.ok(utc.every(r=>r.end_at.endsWith('Z')));
     assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
     console.log('PASS',target,locale,viewport.width+'px','CSV import → time sequence → two relationships → specified case → JSON, Parquet and case CSV → reload');
   } finally { await context.close(); }
