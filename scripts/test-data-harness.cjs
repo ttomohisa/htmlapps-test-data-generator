@@ -110,7 +110,7 @@ function createApp(filename, options = {}) {
   context = vm.createContext(globals); vm.runInContext(source, context, { filename });
   const app = { html, document, window, storage, frames, timers, downloads, revoked, globals, workers, run: code => context.testRun(code), el: id => document.getElementById(id),
     // Honor the transfer list: real Workers detach sent ArrayBuffers.
-    complete(worker = workers.at(-1)) { const messages = []; const workerContext = vm.createContext({ self: { postMessage: (message, transfer = []) => messages.push(structuredClone(message, { transfer })) }, URL, TextEncoder, TextDecoder, console, performance }); vm.runInContext('(' + app.run('generatorWorkerMain.toString()') + ')()', workerContext); workerContext.self.onmessage({ data: structuredClone(worker.message) }); for (const message of messages) worker.onmessage?.({ data: message }); return messages; },
+    complete(worker = workers.at(-1)) { const messages = []; const workerContext = vm.createContext({ self: { postMessage: (message, transfer = []) => messages.push(structuredClone(message, { transfer })) }, URL, TextEncoder, TextDecoder, console, performance }); vm.runInContext(app.run('workerSource()'), workerContext); workerContext.self.onmessage({ data: structuredClone(worker.message) }); for (const message of messages) worker.onmessage?.({ data: message }); return messages; },
     frame(time) { now = time; const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(fn => fn(time)); },
     flushTimers() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(fn => fn()); },
     input(el, value) { el.value = value; el.dispatch('input'); },

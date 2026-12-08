@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 (Unreleased)
 
-### v1.2.0
+- Generate fixed-interval date/time columns with millisecond resolution, local or UTC semantics and explicit input offsets.
+- Choose nullable Parquet column types, including DATE and local/UTC TIMESTAMP, with row-specific feedback for unrepresentable values.
+- Place exact missing, boundary, invalid and relationship cases on designated trailing rows. Download the complete case list separately as CSV.
+- Create editable column settings from a local CSV or pasted sample, and derive end times and order subtotals from source columns.
+- Read v1 settings and export portable v2 settings for the new features.
+- Align linked timestamps across preview, Parquet and saved settings. Preserve the correct final integer when a valid sequence spans a large negative and positive range.
+- Keep column type changes and inactive test settings from blocking generation. Ignore late settings-file reads after the user edits or selects another file.
+
+## v1.2.0
 
 - Match Planner Refill Maker’s app information and footer: remove the header version, show version/license/UTC build date with the full MIT license in Help, and add footer version and repository link.
 
@@ -13,7 +21,7 @@
 - Generate directly from an applied template, with its current dimensions shown beside the action.
 - Optionally link a kana column to a Japanese name column across previews, exports and saved settings.
 
-### Earlier changes
+## Earlier changes
 
 - Remove unnecessary default filename explanations in the Japanese and English save controls and Help, without changing filename fallback behavior.
 - Keep a visually hidden, localized main heading for assistive technology after simplifying the hero.

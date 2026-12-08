@@ -12,12 +12,12 @@ A local-first browser tool for generating reproducible test data. Along with nor
 
 ### [Open Test Data Generator on GitHub Pages](https://ttomohisa.github.io/htmlapps-test-data-generator/)
 
-[![Test Data Generator screenshot](assets/screenshot.png)](https://ttomohisa.github.io/htmlapps-test-data-generator/)
+[![Generated access log with a fixed-interval timestamp and Parquet column types](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-test-data-generator/)
 
 ## Features
 
 - Set a row count from 1 to 1,000,000, with a 10,000,000-cell safety limit across rows × columns.
-- Exports are capped at **128 MiB per UTF-8 file** to reduce browser memory exhaustion; if the limit is reached, reduce the row count, columns, or value lengths and retry.
+- Data and case-report exports are capped at **128 MiB per file after encoding** to reduce browser memory exhaustion; if the limit is reached, reduce the row count, columns, or value lengths and retry.
 - Numeric settings reject out-of-safe-range sequence values, fractional ranges with no representable decimal value, and invalid calendar dates in imported settings.
 - Run large generation in a Web Worker so the main UI remains responsive.
 - Show progress and allow cancellation for both generation and file creation.
@@ -32,7 +32,7 @@ A local-first browser tool for generating reproducible test data. Along with nor
 - Enter a Seed to reproduce the same generated rows from the same settings and row count.
 - Leave Seed blank to create one automatically, or use **Change Seed** for a new value.
 - Generate again with the previous Seed to reproduce a dataset after comparing results.
-- Save / load `test-data-schema.json` containing row count, Seed, and column settings only.
+- Save and load row count, Seed, column settings and any specified cases in `test-data-schema.json`.
 - Start from User, Customer, Employee, Product, Order, Inquiry, or Access log templates.
 - Confirm before a template replaces existing columns and inherit the selected Normal / Light / Stricter test mix.
 - Add, duplicate, delete with Undo, and reorder columns.
@@ -56,6 +56,13 @@ A local-first browser tool for generating reproducible test data. Along with nor
 
 To generate matching Japanese names and readings, add a Japanese name column and choose it as the name source in a kana column. You can reorder the two columns and select hiragana or katakana. Other Japanese fields, including email, are generated independently.
 
+## Build a timed order fixture
+
+1. Use **Create columns from CSV** to paste headers or choose a local CSV file and its encoding. Review and edit names and types before applying. Inference samples up to 100 data records and 1 MiB. A code such as `00123` is suggested as text.
+2. On a date/time column choose **Fixed interval**, a start and a step in milliseconds, seconds, minutes, hours or days. Negative steps run backwards. A 30-second interval starting at 23:59:30 crosses midnight on row two. Choose local wall time or a UTC instant with an explicit input offset in minutes.
+3. Under **Generate from other columns**, build an end time from a start column and a delay range, or a subtotal from quantity and unit price. References follow renamed and reordered columns. End times inherit the source column’s local or UTC clock, including when saved as a Parquet TIMESTAMP.
+4. **Specify exact cases** places normal rows first and one requested case per trailing row. In a ten-row dataset with one missing email and one malformed email, those cases occupy rows nine and ten. **Save case list as CSV** exports all matching cells with one-based data row, column, category, stable code, JSON value and localized reason. The report uses UTF-8 BOM and CRLF. Each exact case overrides only its target cell. Changing a column type or relationship removes cases that no longer apply to that column and displays the number removed.
+
 ## Usage
 
 1. Enter the number of rows and an optional Seed.
@@ -75,7 +82,7 @@ Known filename extensions are normalized to the selected format (`sample.csv` be
 
 ## Formats and character encodings
 
-Parquet (`.parquet`) is available alongside CSV, TSV, JSON and JSONL. Parquet preserves nullable typed columns: normally INT64 for integral fields, DOUBLE for decimals/money, BOOLEAN for plain booleans, and UTF-8 strings for text and date/time representations. When malformed test examples would create mixed value types in one column, a representable string or numeric type is used instead. Parquet output is uncompressed.
+Parquet (`.parquet`) is available alongside CSV, TSV, JSON and JSONL. Open **Parquet column types** to select automatic inference or a compatible INT32, INT64, DOUBLE, BOOLEAN, STRING, DATE or TIMESTAMP (milliseconds, local or UTC). Existing dates and times default to strings under automatic inference. New fixed-interval timestamps default to typed TIMESTAMP. If a value cannot fit an explicit type, the app identifies the data row and column. For a normal value, adjust the range or choose a wider type. To keep malformed test values, save the column as STRING. You can also remove an unwanted invalid case and regenerate. Parquet output is uncompressed.
 
 For CSV and TSV only, choose UTF-8 (default), UTF-8 with BOM, Windows-31J / Shift_JIS, or UTF-16 LE with BOM. Characters that cannot be encoded in Shift_JIS fail the export without silent replacement. JSON and JSONL remain UTF-8; Parquet stores UTF-8 strings. Line endings are not configurable for Parquet.
 
@@ -83,7 +90,7 @@ The existing limits of 1,000,000 rows, 10,000,000 cells and 128 MiB per output f
 
 ## Privacy
 
-Generation runs entirely in the browser. The app does not upload column settings or generated rows, and it does not use analytics or telemetry. Japanese dictionaries are embedded in the HTML. Column settings and Seed may be saved in local browser storage so they can be restored after reload. Generated rows are not stored automatically. Settings files contain configuration only and are created locally.
+Generation runs entirely in the browser. The app does not upload column settings or generated rows, and it does not use analytics or telemetry. Japanese dictionaries are embedded in the HTML. Column settings and Seed may be saved in local browser storage so they can be restored after reload. Generated rows are not stored automatically. Settings files contain configuration only and are created locally. Extended schemas use version 2. Version 1 settings remain readable. Settings JSON is limited to 1 MiB. Source CSV files and samples are discarded.
 
 Copy writes only after you select the Copy action. The system clipboard may be accessible to other apps or device clipboard syncing; the app does not upload the copied JSON.
 

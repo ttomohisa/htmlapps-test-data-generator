@@ -94,6 +94,62 @@ const { createApp } = require('./test-data-harness.cjs');
   }
   console.log('PASS independent Parquet read of all 23 types, nulls, boundaries, and 513 rows');
 
+  const typed = createApp(file);
+  typed.input(typed.el('rowCount'),'3'); typed.input(typed.el('seedInput'),'time-interop');
+  typed.run(`
+    state.columns = [newColumn('datetime','local'),newColumn('datetime','utc'),newColumn('date','day'),newColumn('integer','i'),newColumn('boolean','flag')];
+    for (const [i,c] of state.columns.entries()) {
+      c.parquetType = ['timestamp_local_ms','timestamp_utc_ms','date','int32','boolean'][i];
+      if (i < 2) Object.assign(c.settings,{mode:'sequence',start:'1969-12-31T23:59:59.999',unit:'millisecond',step:1,clock:i?'utc':'local',offsetMinutes:i?540:0});
+    }
+    state.columns[2].settings.start = state.columns[2].settings.end = '1969-12-31';
+    state.columns[3].settings.min = state.columns[3].settings.max = -2147483648;
+    state.columns[4].settings.format = 'yes_no';
+    state.testPlan = {mode:'cases',cases:[{columnId:columnKey(state.columns[0]),code:'missing',count:1}]};
+    renderColumns();
+  `);
+  typed.el('generateButton').click(); typed.complete();
+  typed.el('exportFormat').value='parquet'; typed.el('saveOutputButton').click();
+  assert.equal(typed.complete().at(-1).type,'complete');
+  const typedFile = await typed.downloads.at(-1).blob.arrayBuffer();
+  const {schema} = await parquetMetadataAsync(typedFile);
+  for (const [index,utc] of [[1,false],[2,true]]) {
+    assert.equal(schema[index].type,'INT64');
+    assert.deepEqual(schema[index].logical_type,{type:'TIMESTAMP',isAdjustedToUTC:utc,unit:'MILLIS'});
+  }
+  assert.equal(schema[3].logical_type.type,'DATE');
+  assert.equal(schema[4].type,'INT32');
+  const typedRows = await parquetReadObjects({file:typedFile});
+  assert.equal(typedRows[0].local.getTime(),-1);
+  assert.equal(typedRows[0].utc.getTime(),-32400001);
+  assert.equal(typedRows[1].local.getTime(),0);
+  assert.equal(typedRows[2].local,null);
+  assert.equal(typedRows[0].day.getTime(),-86400000);
+  assert.equal(typedRows[0].i,-2147483648);
+  assert.equal(typeof typedRows[0].flag,'boolean');
+  console.log('PASS explicit DATE, local/UTC TIMESTAMP(MILLIS), negative epoch, nullable INT32 and BOOLEAN with independent reader');
+
+  typed.run(`
+    state.columns = [newColumn('datetime','shown'),newColumn('datetime','end')];
+    delete state.testPlan;
+    const [start,end] = state.columns;
+    Object.assign(start.settings,{start:'1969-12-31T23:59',end:'1970-01-01T00:00',format:'space'});
+    start.parquetType = end.parquetType = 'timestamp_utc_ms';
+    end.relation = {kind:'endAfterStart',sourceId:columnKey(start),min:0,max:0,unit:'millisecond'};
+    renderColumns();
+  `);
+  typed.el('generateButton').click(); typed.complete();
+  const shown = JSON.parse(typed.run('JSON.stringify(generatedPreviewRows)'));
+  typed.el('saveOutputButton').click();
+  assert.equal(typed.complete().at(-1).type,'complete');
+  const reread = await parquetReadObjects({file:await typed.downloads.at(-1).blob.arrayBuffer()});
+  shown.forEach((row,i)=>{
+    const ms = Date.parse(row.shown.replace(' ','T')+'Z');
+    assert.equal(reread[i].shown.getTime(),ms);
+    assert.equal(reread[i].end.getTime(),ms);
+  });
+  console.log('PASS formatted pre-epoch timestamps match preview, typed Parquet and zero-delay end times');
+
   // Deliberately malformed values must not be silently coerced or dropped.
   const mixed = createApp(file, { language: 'ja' });
   mixed.input(mixed.el('rowCount'), '33');

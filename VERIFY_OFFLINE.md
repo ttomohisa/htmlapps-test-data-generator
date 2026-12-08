@@ -17,18 +17,11 @@ For GitHub Pages, one initial request downloads the HTML. Clear the Network pane
 ## Self-extracting variant
 
 Open `dist/index.self-extract.html` directly, confirm that the loading screen text is readable, the same favicon as `dist/index.html` is visible, and the loading screen disappears. Repeat the same offline checks and verify that the browser console contains no decompression or CSP errors. `scripts/verify-self-extract.ps1` also enforces an ASCII-only loader and byte-for-byte restoration of the readable HTML.
-## Optional WebRTC QR pairing component
 
-The starter does not enable WebRTC by default. If the application copies `components/webrtc-qr-pairing.html`, verify the connection behavior separately in addition to the normal no-CDN/API checks:
+## Generator and file checks
 
-1. Confirm `RTCPeerConnection` is created with `iceServers: []`.
-2. Confirm no signaling server, STUN, TURN, WebSocket, fetch/XHR API, or runtime CDN was added.
-3. Complete a host → joining device → host QR exchange on the same reachable LAN.
-4. Confirm Offer/Answer QR data is not shown until ICE gathering reaches `complete`.
-5. Deny camera permission and confirm the manual copy/paste signaling fallback remains usable.
-6. Test connect → disconnect → reconnect repeatedly so stale PeerConnection/DataChannel events do not corrupt the next attempt.
-7. Test a pre-connect joining-side ICE failure and confirm the Answer QR is regenerated with a fresh PeerConnection/session.
-8. Force a network failure (for example, a guest network or client-isolation environment) and confirm diagnostics explain candidate/route state without exposing IP addresses.
-
-`connect-src 'none'` remains expected. The direct WebRTC DataChannel is intentional peer-to-peer application traffic, not a hidden runtime dependency.
-
+1. In Japanese and English, import the CSV header `id,start,end`. In the review, choose Sequence for `id` and Date/time for both time columns. Apply the schema, set three rows and enter a fixed Seed.
+2. Set `start` to a local fixed interval from `2026-12-08T23:59:30` in steps of 30 seconds. Link `end` to `start` with a zero delay. In the preview, the second row must show midnight in both columns.
+3. Set the start clock to UTC with an input offset of 540 minutes. Regenerate and confirm the first timestamp is `2026-12-08T14:59:30.000Z`. Save both columns as UTC TIMESTAMP in Parquet. Check the logical types and values with an independent reader.
+4. Add one exact missing case to `end`. The last row must contain a null end time. Its case CSV must identify data row 3 and column `end`. Save the settings, reload them and repeat the JSON and Parquet downloads.
+5. Repeat in a narrow viewport. Keep the network log open throughout and confirm that generation, preview and downloads complete offline.
