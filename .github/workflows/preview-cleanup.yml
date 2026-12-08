@@ -1,39 +1,67 @@
-# PR source code must never run on the credential-bearing runner.
 name: Cleanup PR preview
-'on':
-  pull_request_target:
-    branches:
-    - main
-    types:
-    - closed
-permissions:
-  contents: read
-concurrency:
-  group: cloudflare-pr-preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
 jobs:
-  cleanup:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+  discover:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      numbers: ${{ steps.scan.outputs.numbers }}
     steps:
-    - name: Checkout immutable trusted workflow revision
-      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      with:
-        ref: ${{ github.workflow_sha }}
-        persist-credentials: false
-    - name: Set up Node.js
-      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-      with:
-        node-version: 24
-    - name: Install trusted cleanup tool outside PR workspace
-      run: |
-        mkdir -p "$RUNNER_TEMP/preview-control"
-        cd "$RUNNER_TEMP/preview-control"
-        npm install --prefix . --ignore-scripts --no-audit --no-fund --package-lock=false wrangler@4.135.0
-    - name: Delete preview using trusted configuration
-      run: node .github/scripts/preview-command.cjs delete
-      env:
-        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        PREVIEW_NAME: r${{ github.event.repository.id }}-pr-${{ github.event.pull_request.number }}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - run: node --test tests/preview-cleanup.test.cjs
+      - name: Find existing previews belonging to closed PRs
+        id: scan
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        with:
+          script: |
+            const cleanup = require('./.github/scripts/preview-cleanup.cjs');
+            core.setOutput('numbers', JSON.stringify(await cleanup.discover({github, context, core})));
+
+  cleanup:
+    needs: discover
+    if: needs.discover.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.discover.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: cloudflare-pr-preview-${{ matrix.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Recheck PR state and delete its preview
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ matrix.number }}
+        with:
+          script: |
+            const cleanup = require('./.github/scripts/preview-cleanup.cjs');
+            await cleanup.remove({github, context, core}, Number(process.env.PR_NUMBER));
