@@ -2,6 +2,9 @@
 
 ## v1.3.0 (Unreleased)
 
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 - Generate fixed-interval date/time columns with millisecond resolution, local or UTC semantics and explicit input offsets.
 - Choose nullable Parquet column types, including DATE and local/UTC TIMESTAMP, with row-specific feedback for unrepresentable values.
 - Place exact missing, boundary, invalid and relationship cases on designated trailing rows. Download the complete case list separately as CSV.

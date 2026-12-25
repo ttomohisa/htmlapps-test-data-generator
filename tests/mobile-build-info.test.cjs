@@ -7,7 +7,7 @@ test('About this app is the final Help item and includes the complete app licens
   const body=app.el('helpBody'),about=body.children.at(-1);
   assert.ok(about.classList.contains('build-details'));
   assert.equal(about.querySelector('[data-i18n="buildInfo"]').textContent,language==='ja'?'アプリ情報':'About this app');
-  assert.equal(about.querySelector('[data-i18n="appLicense"]').textContent,language==='ja'?'ライセンス':'License');
+  assert.equal(about.querySelector('[data-i18n="appLicense"]').textContent,language==='ja'?'本体ライセンス':'App license');
   assert.equal(about.querySelector('#appLicenseText').textContent.trim(),fs.readFileSync(path.join(__dirname,'../LICENSE'),'utf8').trim());
   assert.equal(app.document.querySelector('#dependencyCount'),null);
   assert.equal(app.el('footerVersion').textContent,'v'+JSON.parse(fs.readFileSync(path.join(__dirname,'../app.config.json'),'utf8')).version);

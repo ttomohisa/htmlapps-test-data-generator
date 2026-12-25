@@ -140,7 +140,7 @@ async function main() {
               }), label + ': badge text fits');
             }
             assert.equal(await page.locator('main #buildVersion').count(), 0, label);
-            assert.equal(await page.locator('footer').isVisible(), width > 520, label);
+            assert.equal(await page.locator('footer').isVisible(), page.viewportSize().width > 820, label);
             await prepareApp(page, width, label);
 
             const design = await page.evaluate(() => ({
@@ -191,6 +191,7 @@ async function main() {
             }
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             const finalItem = page.locator('.license-details > summary');
+            await finalItem.scrollIntoViewIfNeeded();
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');

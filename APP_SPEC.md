@@ -194,7 +194,7 @@ The following remain future candidates rather than v1.0.0 requirements:
 
 ## Shared mobile footer and Help build information
 
-- Hide the informational footer and the hero's local-processing badge at the smartphone breakpoint (520px); preserve functional controls, accessibility, and Help.
+- Hide the informational footer and the hero's local-processing badge at the smartphone breakpoint (820px); preserve functional controls, accessibility, and Help.
 - The final disclosure inside the scrollable Help body is “アプリ情報” / “About this app”, matching Planner Refill Maker: SVG information/chevron icons, rows for version, MIT License and UTC build date, and a nested disclosure containing the complete app LICENSE. Omit embedded dependency count. The desktop footer shows version, MIT License and a GitHub link to this app; the header has no version badge.
 
 ## 16. v1.0.3 validity and resource limits
@@ -232,3 +232,11 @@ The following remain future candidates rather than v1.0.0 requirements:
 - An applied template offers generation next to its selection control, with the template name and current row and column counts. It uses the ordinary validation, cancellation, generation and preview workflow. Choosing another template still requires applying it.
 - Kana columns can select a Japanese name source in any position. Normal name and kana values are projections of the same person. Kana part and script are selectable; explicit missing/invalid modes override individual cells. A source rename or reorder preserves its links. Removing or changing the source to a different type yields independent kana. Undoing a deletion restores the link in the editor unless a different source was chosen.
 - A version-1 settings file may contain a zero-based `settings.sourceColumn` on a kana column. It must point to a Japanese name column. Independent columns omit the property and reproduce the original seeded output. Preview and all five exports use the same relationship.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
