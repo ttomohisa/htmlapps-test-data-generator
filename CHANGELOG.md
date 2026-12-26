@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-26
+
+- Tab reaches the visible file picker once per action. Status messages stay clear of controls and allow clicks and taps through the message text.
+
 ## v1.3.0 (Unreleased)
 
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
