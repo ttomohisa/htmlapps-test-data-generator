@@ -161,3 +161,9 @@ In Help, open **About this app** for the version, UTC build time, full app licen
 ## v1.3.1
 
 Tab reaches the visible file picker once per action. Status messages stay clear of controls and allow clicks and taps through the message text.
+
+## v1.3.2
+
+Show the applied template name in the desktop header. Keep the GitHub link and encoding selector clear of the confirmation when the window changes size or rotates.
+
+Build the app, then run `node scripts/verify-footer.cjs` with Playwright installed to check the link during feedback and across viewport changes in both languages.

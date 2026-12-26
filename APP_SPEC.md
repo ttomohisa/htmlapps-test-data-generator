@@ -4,7 +4,7 @@
 
 - **Name:** Test Data Generator / テストデータ生成
 - **Repository:** `ttomohisa/htmlapps-test-data-generator`
-- **Current version:** `1.3.1`
+- **Current version:** `1.3.2`
 - **Purpose:** Generate reproducible test data locally in the browser, including normal, missing, boundary, and invalid values.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 
@@ -244,3 +244,9 @@ The following remain future candidates rather than v1.0.0 requirements:
 ## v1.3.1 — Interaction requirements
 
 Tab reaches the visible file picker once per action. Status messages stay clear of controls and allow clicks and taps through the message text.
+
+## v1.3.2 — Interaction requirements
+
+Show the applied template name in the desktop header. Keep the GitHub link and encoding selector clear of the confirmation when the window changes size or rotates.
+
+Use the header for template confirmations starting at 821px. When the width crosses that boundary during feedback, move the same live region and retain its timer. The confirmation must not intersect the GitHub link, header controls, or encoding selector.

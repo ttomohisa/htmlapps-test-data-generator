@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 - 2026-12-26
+
+- Show the applied template name in the desktop header. Keep the GitHub link and encoding selector clear of the confirmation when the window changes size or rotates.
+
 ## 1.3.1 - 2026-12-26
 
 - Tab reaches the visible file picker once per action. Status messages stay clear of controls and allow clicks and taps through the message text.
