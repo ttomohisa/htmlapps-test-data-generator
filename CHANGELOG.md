@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.4 - 2026-12-28
+
+- If the browser cannot save column settings or the Seed, the app offers a retry and a reminder to save a settings file. Generated rows are still excluded from automatic storage.
+
 ## v1.3.3 - 2026-12-27
 
 - Press Tab to focus the preview table and scroll with the keyboard.

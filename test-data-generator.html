@@ -508,6 +508,25 @@
       white-space: normal; overflow-wrap: anywhere;
     }
     .table-wrap:focus-visible { outline: 3px solid var(--accent, #176b59); outline-offset: -3px; }
+    .local-save-warning:not([hidden]) {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+      padding: 10px 12px; margin-block: 10px; background: #fff8ea; color: #663f08;
+      border: 1px solid #b57f2e; border-radius: 10px; font-size: 14px; line-height: 1.55;
+    }
+    .local-save-warning span { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+    .local-save-warning button {
+      min-height: 40px; padding: 6px 12px; color: inherit; background: #fff;
+      border: 1px solid currentColor; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .local-save-warning button:hover { background: #ffefce; }
+    .local-save-warning button:focus-visible { outline: 3px solid #176b59; outline-offset: 2px; }
+    #jumpToUnsaved:not([hidden]) {
+      display: block; min-height: 25px; padding: 1px 8px; margin-top: 2px; border-radius: 6px;
+      background: #fff1cb; color: #663f08; border: 1px solid #ad7918;
+      font-size: 12px; line-height: 1.4; font-weight: 650; cursor: pointer;
+    }
+    #jumpToUnsaved:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    #jumpToUnsaved:not([hidden]) + .brand-meta { display: none; }
   </style>
 </head>
 <body>
@@ -524,6 +543,7 @@
         </div>
         <div class="brand-copy">
           <p class="brand-name"><span id="brandName">Test Data Generator</span></p>
+          <button id="jumpToUnsaved" type="button" aria-controls="localSaveWarning" hidden></button>
           <p class="brand-meta" data-i18n="brandMeta">ブラウザーだけでテストデータを生成</p>
         </div>
       </div>
@@ -628,6 +648,10 @@
               <span data-i18n="loadSchema">設定ファイルを読み込む</span>
             </button>
             <input class="hidden-file-input" id="schemaFileInput" type="file" accept=".json,application/json" hidden>
+          </div>
+          <div id="localSaveWarning" class="local-save-warning" hidden>
+            <span role="alert" id="localSaveMessage" aria-atomic="true"></span>
+            <button type="button" id="retryLocalSave" aria-describedby="localSaveMessage"></button>
           </div>
           <p class="summary-note settings-note" data-i18n="settingsSavedNote">列設定とSeedは、このブラウザー内に保存されます。生成したデータ自体は自動保存しません。</p>
         </div>
@@ -799,7 +823,7 @@
     <!-- APP:END -->
   </main>
 
-  <footer data-bk-footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.3.3</span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-test-data-generator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
+  <footer data-bk-footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v1.3.4</span><span aria-hidden="true">·</span><span><span data-bk-ja>アプリ本体</span><span data-bk-en>App license</span> MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-test-data-generator" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
 
   <div class="app-toast" id="appToast" role="status" aria-live="polite" data-tone="default">
     <span class="app-toast-message" id="appToastMessage"></span>
@@ -909,7 +933,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
         </details>
-        <div data-bk-info data-name="Test Data Generator" data-version="1.3.3" data-built="2026-12-27 13:48 UTC" data-revision="" data-variant="">
+        <div data-bk-info data-name="Test Data Generator" data-version="1.3.4" data-built="2026-12-27 15:04 UTC" data-revision="" data-variant="">
           <p class="bk-credit">Copyright (c) 2026 ttomohisa</p>
           <div class="bk-source"><span data-bk-ja>ソースコード</span><span data-bk-en>Source code</span><a data-bk-source href="https://github.com/ttomohisa/htmlapps-test-data-generator" rel="noopener noreferrer" target="_blank">https://github.com/ttomohisa/htmlapps-test-data-generator</a></div>
           <div class="bk-actions">
@@ -930,8 +954,8 @@ SOFTWARE.</pre>
     (() => {
       'use strict';
 
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Test Data Generator","nameJa":"テストデータ生成","slug":"test-data-generator","version":"1.3.3","description":"Generate reproducible test data locally with 23 data types, missing/boundary/invalid values, templates, CSV / TSV / JSON / JSONL / Parquet export, and UTF-8 / Windows-31J / UTF-16 LE text encoding.","descriptionJa":"23種類のデータ、Seedによる再現、欠損・境界・異常値、テンプレート、CSV・TSV・JSON・JSONL・Parquet保存、UTF-8・Shift_JIS・UTF-16 LEの文字コードに対応したブラウザー内のテストデータ生成ツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-test-data-generator"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-27T13:48:51.1776570Z","app":{"name":"Test Data Generator","slug":"test-data-generator","version":"1.3.3"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Test Data Generator","nameJa":"テストデータ生成","slug":"test-data-generator","version":"1.3.4","description":"Generate reproducible test data locally with 23 data types, missing/boundary/invalid values, templates, CSV / TSV / JSON / JSONL / Parquet export, and UTF-8 / Windows-31J / UTF-16 LE text encoding.","descriptionJa":"23種類のデータ、Seedによる再現、欠損・境界・異常値、テンプレート、CSV・TSV・JSON・JSONL・Parquet保存、UTF-8・Shift_JIS・UTF-16 LEの文字コードに対応したブラウザー内のテストデータ生成ツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-test-data-generator"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-27T15:04:28.0730224Z","app":{"name":"Test Data Generator","slug":"test-data-generator","version":"1.3.4"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1364,7 +1388,10 @@ SOFTWARE.</pre>
       window.AppToast = AppToast;
 
       function readStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
-      function writeStorage(key, value) { try { localStorage.setItem(key, value); } catch { /* Storage may be unavailable. */ } }
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); return true; }
+        catch { return false; }
+      }
       function loadExportPrefs() {
         const fallback = { format: 'csv', filename: 'test-data', encoding: 'utf8', newline: 'lf' };
         const raw = readStorage(storageKeys.export); if (!raw) return fallback;
@@ -1538,11 +1565,43 @@ SOFTWARE.</pre>
           return { rowCount: Number.isInteger(parsed.rowCount) ? parsed.rowCount : 100, seed: typeof parsed.seed === 'string' ? parsed.seed.slice(0,128) : '', columns: restoreKanaSources(parsed.columns.map(normalizeLoadedColumn)) };
         } catch { return null; }
       }
+      function showLocalSaveWarning(failed) {
+        const notice = $('#localSaveWarning');
+        if (notice.hidden === !failed) return;
+        notice.hidden = !failed;
+        $('#jumpToUnsaved').hidden = !failed;
+        $('.settings-note').hidden = failed;
+        if (failed) localSaveLabels();
+        else $('#localSaveMessage').textContent = '';
+      }
+      function localSaveLabels() {
+        if ($('#localSaveWarning').hidden) return;
+        const ja = language === 'ja';
+        const jump = $('#jumpToUnsaved');
+        jump.textContent = ja ? '未保存' : 'Unsaved';
+        jump.setAttribute('aria-label', ja ? '未保存の変更を確認' : 'Review unsaved changes');
+        $('#localSaveMessage').textContent = ja
+          ? '列設定やSeedの変更を保存できませんでした。ページを閉じる前に再試行するか、設定ファイルを保存してください。'
+          : 'Your settings and Seed could not be saved. Try again or download a settings file before leaving this page.';
+        $('#retryLocalSave').textContent = ja ? '保存を再試行' : 'Retry save';
+      }
+      $('#jumpToUnsaved').addEventListener('click', () => {
+        $('#retryLocalSave').focus({preventScroll: true});
+        $('#localSaveWarning').scrollIntoView({block: 'center', behavior: 'instant'});
+      });
+      $('#retryLocalSave').addEventListener('click', () => {
+        saveSettings();
+        if ($('#localSaveWarning').hidden) {
+          const field = $('#seedInput');
+          if (field) field.focus();
+        }
+      });
+
       function saveSettings() {
         // Keep the last loadable extended schema while a new reference or numeric field is incomplete.
         if (hasExtensions() && validate(state)) return;
         const serializable = hasExtensions() ? schemaPayload() : { rowCount: Number(state.rowCount), seed: String(state.seed ?? ''), columns: serializeColumns() };
-        writeStorage(storageKeys.settings, JSON.stringify(serializable));
+        showLocalSaveWarning(!writeStorage(storageKeys.settings, JSON.stringify(serializable)));
       }
       function clearGenerated(messageKey = '') {
         invalidatePreviewCopy();
@@ -3493,6 +3552,7 @@ SOFTWARE.</pre>
       }
 
       function applyLanguage() {
+        localSaveLabels();
         document.documentElement.lang = language;
         document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = translate(element.dataset.i18n); });
         document.querySelectorAll('[data-i18n-title]').forEach(element => { element.title = translate(element.dataset.i18nTitle); });
