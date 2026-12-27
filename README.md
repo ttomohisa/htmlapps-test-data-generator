@@ -171,3 +171,7 @@ Build the app, then run `node scripts/verify-footer.cjs` with Playwright install
 ## v1.3.3
 
 Press Tab to focus the preview table and scroll with the keyboard.
+
+## v1.3.4
+
+If the browser cannot save column settings or the Seed, the app offers a retry and a reminder to save a settings file. Generated rows are still excluded from automatic storage.

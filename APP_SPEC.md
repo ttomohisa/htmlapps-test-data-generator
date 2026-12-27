@@ -4,7 +4,7 @@
 
 - **Name:** Test Data Generator / テストデータ生成
 - **Repository:** `ttomohisa/htmlapps-test-data-generator`
-- **Current version:** `1.3.3`
+- **Current version:** `1.3.4`
 - **Purpose:** Generate reproducible test data locally in the browser, including normal, missing, boundary, and invalid values.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 
@@ -254,3 +254,7 @@ Use the header for template confirmations starting at 821px. When the width cros
 ## v1.3.3 — Interaction requirements
 
 Press Tab to focus the preview table and scroll with the keyboard.
+
+## v1.3.4 — Interaction requirements
+
+If the browser cannot save column settings or the Seed, the app offers a retry and a reminder to save a settings file. Generated rows are still excluded from automatic storage.
