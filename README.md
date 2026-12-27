@@ -167,3 +167,7 @@ Tab reaches the visible file picker once per action. Status messages stay clear 
 Show the applied template name in the desktop header. Keep the GitHub link and encoding selector clear of the confirmation when the window changes size or rotates.
 
 Build the app, then run `node scripts/verify-footer.cjs` with Playwright installed to check the link during feedback and across viewport changes in both languages.
+
+## v1.3.3
+
+Press Tab to focus the preview table and scroll with the keyboard.

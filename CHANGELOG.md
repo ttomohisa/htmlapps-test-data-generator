@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3 - 2026-12-27
+
+- Press Tab to focus the preview table and scroll with the keyboard.
+
 ## 1.3.2 - 2026-12-26
 
 - Show the applied template name in the desktop header. Keep the GitHub link and encoding selector clear of the confirmation when the window changes size or rotates.
