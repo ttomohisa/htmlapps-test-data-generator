@@ -42,6 +42,8 @@ The two file inputs are CSV samples and settings JSON. Settings files are limite
 
 CSV schema import samples at most 1 MiB and 100 data records locally. The review displays sample values as text. Only the confirmed column schema is stored. Input sample values are discarded on cancellation or completion. Settings v2 references are checked for missing or cyclic dependencies before generation.
 
+Browser storage can contain an unfinished settings draft. Only local restoration accepts editable validation errors after checking the structure. A draft marker in an imported file cannot bypass validation. Generation and settings file downloads also require valid settings.
+
 ## Dependency review
 
 Before adding or upgrading a package:

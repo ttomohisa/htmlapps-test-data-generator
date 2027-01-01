@@ -66,13 +66,17 @@ To generate matching Japanese names and readings, add a Japanese name column and
 ## Usage
 
 1. Enter the number of rows and an optional Seed.
-2. Choose a test mix preset if needed.
-3. Optionally apply a built-in template. Check its row and column counts, then choose **Generate with these settings** to go straight to the preview.
+2. Choose a test mix preset in percentage mode if needed. **Specify exact cases** hides the presets and keeps your percentages for when you switch back.
+3. Optionally apply a built-in template. On desktop its name stays in the header while column names, types and order match. Check the row and column counts, then choose **Generate with these settings** to go straight to the preview.
 4. Adjust column names, data types, and test-value rates, then add, duplicate, delete, or reorder columns as needed.
-5. Select **Generate data**. A blank Seed is created automatically. If a setting is invalid, focus moves to the field to correct. For a test mix over 100%, the message shows how many percentage points to remove.
+5. Select **Generate data**. A blank Seed is created automatically. Focus moves to the preview heading on success or to the field to correct if a setting is invalid. For a test mix over 100%, the message shows how many percentage points to remove.
 6. Review the first 20 rows. Select a Missing, Boundary, or Invalid count to inspect up to five examples of that kind from the entire dataset, with row numbers, column names, and values. **Copy preview as JSON** copies only these rows, including numbers and missing-value `null`s. Save a JSON file for all rows or previews larger than 1 MiB.
 7. Choose an output format and filename, then save the generated file.
 8. Use **Save settings file** if you want to keep the row count, Seed, and column schema for later.
+
+In percentage mode, a derived cell is `null` when its source is unavailable and it has no test override of its own. The preview and case CSV count it as **Missing** (`dependency.missing`) for a missing source or **Invalid** (`dependency.invalid`) for an unusable value such as `not-a-datetime`.
+
+The browser saves your edits even if a case count or a column reference is still blank. Complete the draft before generating or saving a settings file. If the header shows **Unsaved**, select it and choose **Retry save**. If saving still fails, correct any input errors and choose **Save settings file** before leaving the page.
 
 Use the header Help button for instructions and notes. Help stays near the top of the screen, scrolls its text independently, and restores your place when closed. You can also close it with Escape or by clicking outside; Tab reaches the reading area for keyboard scrolling.
 

@@ -5,8 +5,10 @@ const { createApp } = require('./test-data-harness.cjs');
 async function run() {
   const app = createApp(process.argv[2] || 'src/index.template.html', { language: 'ja' });
   const action = app.el('templateAction');
+  const header = app.el('appliedTemplateName');
   assert.ok(action, 'An applied template has an adjacent action area');
   assert.equal(action.hidden, true);
+  assert.equal(header.hidden, true);
   const select = app.el('templateSelect');
   const choose = name => { select.value = name; select.dispatch('change'); };
   choose('order');
@@ -18,11 +20,17 @@ async function run() {
   app.el('appConfirmOk').click();
   await app.settle();
   assert.equal(action.hidden, false);
+  assert.equal(header.hidden, false);
+  assert.match(header.textContent, /注文/);
   assert.equal(app.el('templateSummary').textContent, '注文 · 7列 · 100件');
   app.input(app.el('rowCount'), '12');
   app.input(app.el('seedInput'), 'quick-order');
   assert.equal(app.el('templateSummary').textContent, '注文 · 7列 · 12件');
   app.el('languageButton').click();
+  assert.match(app.el('appToastMessage').textContent, /Order/);
+  app.flushTimers();
+  assert.equal(app.el('appToast').classList.contains('show'), false);
+  assert.match(header.textContent, /Order/);
   assert.equal(app.el('templateSummary').textContent, 'Order · 7 columns · 12 rows');
   const generate = app.el('templateGenerateButton');
   generate.click();
@@ -33,6 +41,7 @@ async function run() {
   assert.equal(worker.message.snapshot.seed, 'quick-order');
   assert.equal(worker.message.snapshot.columns[0].name, 'order_id');
   app.el('templateCancelButton').click();
+  assert.ok(app.document.activeElement === generate);
   assert.equal(worker.terminated, true);
   assert.equal(generate.disabled, false);
   generate.click();
@@ -41,10 +50,21 @@ async function run() {
   assert.equal(app.el('saveOutputButton').disabled, false);
   choose('customer');
   assert.equal(action.hidden, true, 'A pending selection cannot generate the previous template');
+  assert.match(header.textContent, /Order/, 'The selected template has not been applied');
   choose('order');
   assert.equal(action.hidden, false);
   app.el('addColumnButton').click();
   assert.equal(action.hidden, true, 'A customized layout no longer presents the original template summary');
+  assert.equal(header.hidden, true);
+  app.el('languageButton').click();
+  assert.equal(app.el('appToastMessage').textContent, '列を追加しました。');
+  app.el('columnList').children[0].querySelector('[data-action="delete"]').click();
+  const timer = [...app.timers.keys()];
+  app.el('languageButton').click();
+  assert.deepEqual([...app.timers.keys()], timer);
+  assert.equal(app.el('appToastAction').textContent, 'Undo');
+  app.el('appToastAction').click();
+  assert.equal(app.el('columnList').children[0].querySelector('[data-role="name"]').value, 'order_id');
   console.log('PASS template confirmation, localized summary, row edits, generation, cancellation and stale actions.');
 }
 

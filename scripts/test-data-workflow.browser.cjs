@@ -8,6 +8,53 @@ const { chromium } = require('playwright');
 async function generate(page, button = '#generateButton') {
   await page.locator(button).press('Enter');
   await page.locator('#previewResult').waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'previewTitle');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'caseFile');
+}
+
+async function checkCaseDraft(page) {
+  const mode = page.locator('#caseMode');
+  const presets = page.locator('#testPresetButtons');
+  const rate = page.locator('[data-test-setting="missing"]').first();
+  await rate.fill('17');
+  await mode.selectOption('cases');
+  assert.equal(await presets.evaluate(el => getComputedStyle(el).display), 'none');
+  assert.equal(await page.locator('#testPresetLabel').isVisible(), false);
+  assert.equal(await page.locator('[data-preset="strict"]').isVisible(), false);
+  await mode.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'templateSelect');
+  await page.locator('[data-preset="strict"]').evaluate(button => button.click());
+  await page.locator('#addCase').click();
+  const count = page.locator('[data-case="count"]');
+  await page.locator('#seedInput').fill('keep-seed');
+  await count.fill('');
+  await page.locator('#seedInput').fill('lost-seed');
+  await page.reload();
+  assert.equal(await page.locator('#seedInput').inputValue(), 'lost-seed');
+  assert.equal(await count.inputValue(), '');
+
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () {
+      Storage.prototype.setItem = write;
+      throw new DOMException('Storage full', 'QuotaExceededError');
+    };
+  });
+  await page.locator('#seedInput').fill('retry-seed');
+  assert.equal(await page.locator('#localSaveWarning').isVisible(), true);
+  await page.locator('#jumpToUnsaved').press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'retryLocalSave');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#localSaveWarning').isVisible(), false);
+  await page.reload();
+  assert.equal(await page.locator('#seedInput').inputValue(), 'retry-seed');
+  assert.equal(await count.inputValue(), '');
+  await page.locator('[data-remove="0"]').click();
+  await mode.selectOption('mix');
+  assert.equal(await presets.isVisible(), true);
+  assert.equal(await rate.inputValue(), '17');
+  await rate.fill('0');
 }
 
 async function downloadJson(page) {
@@ -29,6 +76,7 @@ async function exercise(browser, target, language, viewport) {
     page.on('request', req => { if (/^https?:/i.test(req.url())) network.push(req.url()); });
     await page.goto(pathToFileURL(path.resolve(__dirname, '..', target)).href);
     await page.locator('#columnList .column-row').first().waitFor();
+    await checkCaseDraft(page);
     const columns = page.locator('#columnList .column-row');
     const email = columns.nth(2);
     const missing = email.locator('[data-test-setting="missing"]');
@@ -60,10 +108,21 @@ async function exercise(browser, target, language, viewport) {
     assert.equal(await page.locator('#previewBodyRows tr').count(), 3);
     assert.equal(await page.locator('#previewHead th').first().textContent(), 'order_id');
 
+    const header = page.locator('#appliedTemplateName');
+    await page.locator('#appToast.show').waitFor({ state: 'hidden' });
+    assert.equal(await header.isVisible(), viewport.width > 820);
+    await page.locator('#languageButton').click();
+    assert.match(await header.textContent(), language === 'ja' ? /Order/ : /注文/);
+    await page.locator('#languageButton').click();
+
     await page.locator('#templateSelect').selectOption('user');
     await page.locator('#applyTemplateButton').click();
     await page.locator('#appConfirmOk').click();
     await page.locator('#addColumnButton').click();
+    assert.equal(await header.isVisible(), false);
+    await page.locator('#languageButton').click();
+    assert.equal(await page.locator('#appToastMessage').innerText(), language === 'ja' ? 'Column added.' : '列を追加しました。');
+    await page.locator('#languageButton').click();
     const kana = columns.last();
     await kana.locator('[data-role="type"]').selectOption('ja_kana');
     await kana.locator('[data-role="name"]').fill('reading');

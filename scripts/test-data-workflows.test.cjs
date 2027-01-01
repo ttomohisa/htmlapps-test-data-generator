@@ -55,7 +55,33 @@ async function check() {
   assert.throws(()=>setup({rows:1,columns:[email],testPlan:{mode:'cases',cases:[{columnId:'email',code:'missing',count:2}]}}));
   setup({columns:[total,{...qty,test:{missing:100}},price]});
   assert.ok(generate().every(r=>r.subtotal === null));
-  assert.match(await (await save('cases')).text(),/dependency.missing/);
+  assert.match(await (await save('cases')).text(),/subtotal,missing,dependency\.missing,null,/);
+
+  // The same null can mean either a missing input or an unusable input, even through a chain.
+  const next = {...end,id:'next',name:'next',relation:{...end.relation,sourceId:'end'}};
+  const malformed = {...time,test:{invalid:100}};
+  setup({rows:8,columns:[malformed,end,next]});
+  const mixed = generate();
+  assert.deepEqual(mixed[0],{at:'not-a-datetime',end:null,next:null});
+  const unavailable = mixed.filter(row=>row.at === 'not-a-datetime').length;
+  assert.ok(unavailable < mixed.length, 'out-of-range but usable timestamps still produce end times');
+  assert.ok(mixed.every(row => (row.at === 'not-a-datetime') === (row.end === null && row.next === null)));
+  assert.equal(app.run('generatedTestCounts.missing'),0);
+  assert.equal(app.run('generatedTestCounts.invalid'),mixed.length + 2*unavailable);
+  assert.equal(app.el('previewBodyRows').children[0].querySelectorAll('.value-status.invalid').length,3);
+  app.el('testSummary').querySelector('[data-example-mode="invalid"]').click();
+  assert.deepEqual(app.el('testExampleRows').querySelectorAll('td').slice(3,9).map(td=>td.textContent),['1','end','null','1','next','null']);
+  const dependencies = (await (await save('cases')).text()).split('\r\n').filter(line=>line.includes('dependency.'));
+  assert.equal(dependencies.length,2*unavailable);
+  for (const line of dependencies) assert.match(line,/^\d+,(end|next),invalid,dependency\.invalid,null,Source value cannot be used$/);
+  assert.deepEqual(JSON.parse(await (await save('json')).text()),mixed);
+
+  setup({columns:[malformed,{...end,test:{missing:100}},next]});
+  assert.ok(generate().every(row=>row.end === null && row.next === null));
+  const overrides = await (await save('cases')).text();
+  assert.match(overrides,/end,missing,missing,null,/);
+  assert.match(overrides,/next,missing,dependency\.missing,null,/);
+  assert.doesNotMatch(overrides,/dependency\.invalid/);
 
   setup({columns:[{...time,parquetType:'timestamp_utc_ms',settings:{...time.settings,start:'2024-03-01T00:00:00',clock:'utc',offsetMinutes:540,step:-1,unit:'millisecond'}}]});
   assert.equal(generate()[1].at,'2024-02-29T14:59:59.999Z');
