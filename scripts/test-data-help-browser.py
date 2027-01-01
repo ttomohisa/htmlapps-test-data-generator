@@ -35,9 +35,20 @@ async def layout(page, width, height):
 
 async def open_help(page):
     # Native pointer input avoids locator auto-scroll moving a sticky header before click.
-    box = await page.locator('#helpButton').bounding_box()
+    trigger = page.locator('#helpButton')
+    box = await trigger.bounding_box()
     assert box and box['y'] >= 0, 'sticky Help trigger remains visible'
+    # In a short viewport the Seed field can still be scrolling into view. Measure at the click.
+    await trigger.evaluate("""el => el.addEventListener('click', () => {
+        el.dataset.scrollAtClick = String(window.scrollY)
+    }, {capture: true, once: true})""")
     await page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+    return float(await trigger.get_attribute('data-scroll-at-click'))
+
+async def wait_for_scroll(body):
+    # Playwright's wait_for_function evaluates a string, which the app's CSP blocks over HTTP.
+    while await body.evaluate('(node) => node.scrollTop') == 0:
+        await asyncio.sleep(0.05)
 
 async def run_case(browser, url, relative, width, height, language):
     context = await browser.new_context(viewport={'width':width,'height':height},locale=language)
@@ -47,14 +58,19 @@ async def run_case(browser, url, relative, width, height, language):
     page.on('request', lambda req: requests.append(req.url) if req.url.startswith(('http:','https:')) else None)
     await page.goto(url)
     await page.locator('#helpButton').wait_for()
+    note = await page.locator('[data-i18n="settingsSavedNote"]').text_content()
+    expected = ('未保存', '再試行', '設定ファイル', '自動保存しません') if language == 'ja' else ('Unsaved', 'retry', 'settings file', 'never saved automatically')
+    assert all(term in note for term in expected), note
     await page.locator('#seedInput').fill('help-regression-seed')
     original = await page.locator('#columnList').inner_text()
     await page.evaluate('window.scrollTo({top:640,behavior:"instant"})')
     for method in ['button','escape','backdrop']:
-        before_y = await page.evaluate('scrollY')
-        await open_help(page)
+        before_y = await open_help(page)
         await layout(page,width,height)
         body = page.locator('#helpBody')
+        recovery = await body.locator('[data-i18n="helpNoteStorage"]').text_content()
+        labels = ('未保存', '保存を再試行', '設定ファイルを保存') if language == 'ja' else ('Unsaved', 'Retry save', 'Save settings file')
+        assert all(label in recovery for label in labels), recovery
         assert await body.evaluate('(node) => node.scrollTop') == 0, 'reopen starts at beginning'
         assert await page.locator('#closeHelpButton').evaluate('(node) => node === document.activeElement')
         locked_y = await page.evaluate('scrollY')
@@ -65,7 +81,7 @@ async def run_case(browser, url, relative, width, height, language):
         await page.keyboard.press('Tab')
         assert await body.evaluate('(node) => node === document.activeElement'), 'Tab reaches Help text'
         await page.keyboard.press('PageDown')
-        await page.wait_for_function('document.querySelector("#helpBody").scrollTop > 0')
+        await asyncio.wait_for(wait_for_scroll(body), timeout=5)
         close_before = await page.locator('#closeHelpButton').bounding_box()
         await body.evaluate('(node) => { node.scrollTop = node.scrollHeight; }')
         body_box = await body.bounding_box()
@@ -75,7 +91,7 @@ async def run_case(browser, url, relative, width, height, language):
         if method == 'button': await page.locator('#closeHelpButton').click()
         elif method == 'escape': await page.keyboard.press('Escape')
         else: await page.mouse.click(2,2)
-        await page.wait_for_function('!document.querySelector("#helpDialog").open')
+        await page.locator('#helpDialog').wait_for(state='hidden')
         assert await page.evaluate('scrollY') == before_y, 'original page position restores exactly'
         assert await page.locator('#helpButton').evaluate('(node) => node === document.activeElement')
         assert await page.locator('#seedInput').input_value() == 'help-regression-seed'

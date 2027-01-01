@@ -33,6 +33,8 @@ test('successful generation scrolls to the preview, but invalid input and cancel
   const app = setup(3);
   assert.equal(app.document.lastScrollIntoView, undefined);
   generate(app);
+  assert.equal(app.el('previewTitle').getAttribute('tabindex'), '-1');
+  assert.ok(app.document.activeElement === app.el('previewTitle'));
   assert.equal(app.document.lastScrollIntoView?.target, app.el('previewSection'));
   assert.equal(app.document.lastScrollIntoView?.options.block, 'start');
   assert.equal(app.document.lastScrollIntoView?.options.behavior, 'smooth');
@@ -40,12 +42,19 @@ test('successful generation scrolls to the preview, but invalid input and cancel
   const invalid = setup(3);
   invalid.input(invalid.el('rowCount'), '0');
   expectRejected(invalid);
+  assert.ok(invalid.document.activeElement === invalid.el('rowCount'));
   assert.equal(invalid.document.lastScrollIntoView, undefined);
 
   const cancelled = setup(3);
   cancelled.el('generateButton').click();
   cancelled.el('cancelGenerateButton').click();
+  assert.ok(cancelled.document.activeElement === cancelled.el('generateButton'));
   assert.equal(cancelled.document.lastScrollIntoView, undefined);
+
+  app.el('regenerateButton').click();
+  app.workers.at(-1).onerror();
+  assert.ok(app.document.activeElement === app.el('regenerateButton'));
+  assert.equal(app.el('errorBanner').classList.contains('show'), true);
 });
 test('the redundant hero heading and preview subtitle are absent in both languages', () => {
   for (const language of ['ja', 'en']) {

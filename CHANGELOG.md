@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.5 - 2027-01-01
+
+- Keep percentage presets out of exact-case mode and preserve the previous mix.
+- Restore unfinished cases and relationships with the latest Seed, row count and column edits. Show the save warning and retry action even during incomplete edits.
+- Classify nulls caused by unusable sources as Invalid in preview counts, badges, examples and the case CSV.
+- Keep the applied template name in the desktop header, update notifications on language changes and move keyboard focus to the preview after generation.
+- Explain browser save failures and recovery in the settings note and Help in both languages.
+
 ## v1.3.4 - 2026-12-28
 
 - If the browser cannot save column settings or the Seed, the app offers a retry and a reminder to save a settings file. Generated rows are still excluded from automatic storage.
@@ -16,7 +24,7 @@
 
 - Tab reaches the visible file picker once per action. Status messages stay clear of controls and allow clicks and taps through the message text.
 
-## v1.3.0 (Unreleased)
+## v1.3.0 - 2026-12-08
 
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.

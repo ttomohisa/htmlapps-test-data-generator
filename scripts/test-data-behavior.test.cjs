@@ -94,6 +94,112 @@ test('header and embedded favicon reproduce the canonical asset SVG', () => {
 const rows = app => app.document.querySelectorAll('.column-row');
 const control = (app, index, selector) => rows(app)[index].querySelector(selector);
 const type = (app, index, value) => { const input = control(app, index, '[data-role="type"]'); input.value = value; input.focus(); input.dispatch('change'); };
+
+test('exact cases ignore preset actions and retain the previous percentage mix', () => {
+  const app = setup();
+  const mode = app.el('caseMode');
+  const rates = () => app.run('JSON.stringify(state.columns.map(c => c.test))');
+  app.document.querySelector('[data-preset="light"]').click();
+  app.input(control(app, 0, '[data-test-setting="missing"]'), '17');
+  const before = rates();
+  mode.value = 'cases'; mode.dispatch('change');
+  assert.equal(app.el('testPresetButtons').hidden, true);
+  assert.equal(app.el('testPresetHelp').hidden, true);
+  app.document.querySelector('[data-preset="strict"]').click();
+  mode.value = 'mix'; mode.dispatch('change');
+  assert.equal(app.el('testPresetButtons').hidden, false);
+  assert.equal(rates(), before);
+});
+
+test('an unfinished case restores the latest edits but cannot bypass file or generation validation', () => {
+  const app = setup();
+  const mode = app.el('caseMode');
+  mode.value = 'cases'; mode.dispatch('change');
+  app.el('addCase').click();
+  app.input(app.el('seedInput'), 'keep-seed');
+  app.input(app.el('caseRows').querySelector('[data-case="count"]'), '');
+  app.input(app.el('seedInput'), 'lost-seed');
+  app.input(app.el('rowCount'), '73');
+  const restored = createApp(filename, { storage: [...app.storage] });
+  assert.equal(restored.el('seedInput').value, 'lost-seed');
+  assert.equal(restored.el('rowCount').value, '73');
+  const count = restored.el('caseRows').querySelector('[data-case="count"]');
+  assert.equal(count.value, '');
+  assert.throws(() => restored.run('parseSchemaFile(readStorage(storageKeys.settings))'));
+  restored.el('generateButton').click();
+  restored.el('saveSchemaButton').click();
+  assert.equal(restored.workers.length, 0);
+  assert.equal(restored.downloads.length, 0);
+  restored.input(count, '2');
+  restored.el('saveSchemaButton').click();
+  assert.equal(restored.downloads.length, 1);
+  assert.equal(restored.run('parseSchemaFile(readStorage(storageKeys.settings)).seed'), 'lost-seed');
+  assert.equal(restored.run('JSON.parse(readStorage(storageKeys.settings)).draft'), undefined);
+});
+
+test('a renamed column and its incomplete relationship survive reload and can be repaired', () => {
+  const app = setup();
+  type(app, 0, 'datetime');
+  type(app, 1, 'datetime');
+  const kind = control(app, 1, '[data-relation="kind"]');
+  kind.value = 'endAfterStart'; kind.dispatch('change');
+  app.input(control(app, 1, '[data-role="name"]'), 'end');
+  const restored = createApp(filename, { storage: [...app.storage] });
+  assert.equal(control(restored, 1, '[data-role="name"]').value, 'end');
+  const source = control(restored, 1, '[data-relation="sourceId"]');
+  assert.equal(source.value, '');
+  restored.el('generateButton').click();
+  assert.equal(restored.workers.length, 0);
+  source.value = restored.run('columnKey(state.columns[0])'); source.dispatch('change');
+  restored.el('generateButton').click();
+  restored.complete();
+  assert.equal(restored.el('previewBodyRows').children.length, 3);
+});
+
+test('a failed draft write shows Unsaved and retries the latest changes in either language', () => {
+  const app = setup('ja');
+  const mode = app.el('caseMode');
+  mode.value = 'cases'; mode.dispatch('change');
+  app.el('addCase').click();
+  const setItem = app.globals.localStorage.setItem;
+  app.globals.localStorage.setItem = () => { throw new Error('Storage unavailable'); };
+  app.input(app.el('caseRows').querySelector('[data-case="count"]'), '');
+  app.input(app.el('seedInput'), 'retry-seed');
+  assert.equal(app.el('localSaveWarning').hidden, false);
+  assert.equal(app.el('jumpToUnsaved').textContent, '未保存');
+  app.el('languageButton').click();
+  assert.equal(app.el('jumpToUnsaved').textContent, 'Unsaved');
+  app.el('jumpToUnsaved').click();
+  assert.equal(app.document.activeElement, app.el('retryLocalSave'));
+  app.el('retryLocalSave').click();
+  assert.equal(app.el('localSaveWarning').hidden, false);
+  app.globals.localStorage.setItem = setItem;
+  app.el('retryLocalSave').click();
+  assert.equal(app.el('localSaveWarning').hidden, true);
+  assert.equal(app.el('jumpToUnsaved').hidden, true);
+  assert.equal(app.document.activeElement, app.el('seedInput'));
+  assert.equal(app.run('loadSettings().seed'), 'retry-seed');
+});
+
+test('a deleted source can be undone but a newly added column cannot inherit its links after reload', () => {
+  const app = setup();
+  type(app, 0, 'datetime');
+  type(app, 3, 'datetime');
+  const kind = control(app, 0, '[data-relation="kind"]');
+  kind.value = 'endAfterStart'; kind.dispatch('change');
+  const source = control(app, 0, '[data-relation="sourceId"]');
+  source.value = app.run('columnKey(state.columns[3])'); source.dispatch('change');
+  control(app, 3, '[data-action="delete"]').click();
+  const restored = createApp(filename, { storage: [...app.storage] });
+  app.el('appToastAction').click();
+  assert.equal(control(app, 0, '[data-relation="sourceId"]').value, source.value);
+  restored.el('addColumnButton').click();
+  type(restored, 3, 'datetime');
+  assert.equal(control(restored, 0, '[data-relation="sourceId"]').value, '');
+  restored.el('generateButton').click();
+  assert.equal(restored.workers.length, 0);
+});
+
 const numberFields = { sequence: ['start', 'step'], integer: ['min', 'max'], decimal: ['min', 'max', 'decimals'], string: ['length'], money: ['min', 'max', 'step'], percent: ['decimals'] };
 const allowZero = (type, key) => !(type === 'string' || type === 'money' && key === 'step');
 for (const [kind, fields] of Object.entries(numberFields)) for (const field of fields) test(`${kind}.${field}: blank rejected, explicit zero respects range, corrected value recovers`, () => {
@@ -113,6 +219,8 @@ for (const field of ['missing', 'boundary', 'invalid']) test(`test rate ${field}
   const app = setup(); const target = control(app, 0, `[data-test-setting="${field}"]`);
   app.input(target, ''); app.el('generateButton').click(); assert.equal(app.workers.length, 0);
   assert.equal(control(app, 0, `[data-test-setting="${field}"]`).value, '');
+  const restored = createApp(filename, { storage: [...app.storage] });
+  assert.equal(control(restored, 0, `[data-test-setting="${field}"]`).value, '');
   app.input(control(app, 0, `[data-test-setting="${field}"]`), '0'); app.el('generateButton').click(); app.complete(); assert.equal(app.el('saveOutputButton').disabled, false);
 });
 for (const language of ['en', 'ja']) {

@@ -4,7 +4,7 @@
 
 - **Name:** Test Data Generator / テストデータ生成
 - **Repository:** `ttomohisa/htmlapps-test-data-generator`
-- **Current version:** `1.3.4`
+- **Current version:** `1.3.5`
 - **Purpose:** Generate reproducible test data locally in the browser, including normal, missing, boundary, and invalid values.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 
@@ -132,7 +132,7 @@ v1.0.0 does not introduce a new schema-file field for templates: after a templat
 
 ## 11. Acceptance criteria
 
-- `app.config.json` and visible build information report `1.3.0`.
+- The desktop footer and the Help dialog report the current version from `app.config.json`.
 - Header language switching shows the target language as `EN` in Japanese and `JA` in English, with localized aria-label/title (`英語に切り替え` / `Switch to Japanese`). The header has no version badge; the footer version matches `app.config.json`; privacy remains `完全ローカル処理` / `Fully local processing`.
 - Seed placeholder remains `42`.
 - All 23 data types generate successfully in one schema.
@@ -258,3 +258,11 @@ Press Tab to focus the preview table and scroll with the keyboard.
 ## v1.3.4 — Interaction requirements
 
 If the browser cannot save column settings or the Seed, the app offers a retry and a reminder to save a settings file. Generated rows are still excluded from automatic storage.
+
+## v1.3.5 — Editing, reporting and keyboard interaction
+
+- Exact-case mode hides the percentage presets and ignores preset actions. Returning to percentage mode restores the previous rates.
+- Browser storage restores in-progress edits, including the Seed, row count and column names, even with an incomplete case or relationship. After reload a deleted source stays unselected until a replacement is chosen. Only the local editor can restore an incomplete draft. Generation and settings file import and export still require valid settings. A failed write shows Unsaved and allows retry with the latest edits, including drafts. Help and the settings note explain recovery in both languages.
+- In percentage mode, a derived `null` caused by a missing source counts as Missing (`dependency.missing`). An unusable source, including an upstream `dependency.invalid`, counts as Invalid (`dependency.invalid`). Counts, badges, examples and the case CSV agree. A derived cell's own test override still takes precedence.
+- Above 820px the header keeps the applied template name after the timed confirmation ends, while the column names, types and order still match. Selecting a different template alone does not apply it. Switching languages updates the name and translates active notifications without resetting their timer or losing Undo.
+- Successful generation moves focus to the preview heading. Tab continues through the preview actions and table. Validation errors focus the field to correct. Stopping generation or a worker failure does not navigate to the preview.
